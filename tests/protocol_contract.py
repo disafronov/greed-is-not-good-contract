@@ -172,8 +172,13 @@ def check_semantic_seats_sorted_by_peer_id(payload: Any) -> str | None:
     return None
 
 
-def check_semantic_seats_color_order(payload: Any) -> str | None:
-    """Return an error when seat colors do not follow sorted peer-id order."""
+def check_semantic_seats_unique_colors(payload: Any) -> str | None:
+    """Return an error when seat colors are not the four distinct colors.
+
+    Seat colors are assigned once at match creation and a reclaimed seat keeps
+    its color under the new peer id, so seats remain peer-id sorted without a
+    fixed color order.
+    """
     if not isinstance(payload, dict):
         return "match snapshot is not an object"
     seats = payload.get("seats")
@@ -182,9 +187,11 @@ def check_semantic_seats_color_order(payload: Any) -> str | None:
     colors = [
         seat.get("color") if isinstance(seat, dict) else None for seat in seats
     ]
-    if colors != SEAT_COLOR_ORDER:
+    if any(not isinstance(color, str) for color in colors):
+        return f"seats colors must be strings: {colors!r}"
+    if sorted(colors) != sorted(SEAT_COLOR_ORDER):
         return (
-            f"seats colors are not assigned in sorted peer-id order "
+            f"seats colors are not the distinct seat colors "
             f"{SEAT_COLOR_ORDER!r}: {colors!r}"
         )
     return None
@@ -380,7 +387,7 @@ SEMANTIC_RULES = {
         check_semantic_chat_journal_sequence_ascending
     ),
     "seats_sorted_by_peer_id": check_semantic_seats_sorted_by_peer_id,
-    "seats_color_order": check_semantic_seats_color_order,
+    "seats_unique_colors": check_semantic_seats_unique_colors,
     "waiting_sorted_ascending": check_semantic_waiting_sorted_ascending,
     "waiting_subset_of_seat_peer_ids": (
         check_semantic_waiting_subset_of_seat_peer_ids
@@ -413,7 +420,7 @@ CATEGORY_SEMANTIC_RULES = {
     ),
     "match_snapshot": (
         "seats_sorted_by_peer_id",
-        "seats_color_order",
+        "seats_unique_colors",
         "waiting_sorted_ascending",
         "waiting_subset_of_seat_peer_ids",
         "board_cells_sorted_by_position",

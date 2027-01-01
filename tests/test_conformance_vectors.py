@@ -270,12 +270,25 @@ def test_match_snapshot_semantic_rules_cover_documented_ordering():
     )
     assert seats_rule(unsorted_seats) is not None
 
-    seats_color_rule = protocol_contract.SEMANTIC_RULES["seats_color_order"]
-    assert seats_color_rule(match) is None
-    swapped_colors = copy.deepcopy(match)
-    for seat, color in zip(swapped_colors["seats"], ["Y", "B", "G", "R"]):
-        seat["color"] = color
-    assert seats_color_rule(swapped_colors) is not None
+    seats_color_rule = protocol_contract.SEMANTIC_RULES["seats_unique_colors"]
+    reconnected = modify(
+        match,
+        ["seats"],
+        [
+            {"peer_id": 20, "color": "G", "player_name": "Green"},
+            {"peer_id": 30, "color": "B", "player_name": "Blue"},
+            {"peer_id": 40, "color": "Y", "player_name": "Yellow"},
+            {"peer_id": 50, "color": "R", "player_name": "Red"},
+        ],
+    )
+    assert seats_rule(reconnected) is None
+    assert seats_color_rule(reconnected) is None
+    duplicate_colors = copy.deepcopy(match)
+    duplicate_colors["seats"][1]["color"] = duplicate_colors["seats"][0]["color"]
+    assert seats_color_rule(duplicate_colors) is not None
+    missing_color = copy.deepcopy(match)
+    missing_color["seats"][0]["color"] = "X"
+    assert seats_color_rule(missing_color) is not None
 
     waiting_rule = protocol_contract.SEMANTIC_RULES["waiting_sorted_ascending"]
     assert waiting_rule(modify(match, ["waiting"], [10, 20])) is None

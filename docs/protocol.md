@@ -181,10 +181,10 @@ authentication handshake before normal RPCs are accepted.
   republishes its snapshot and chat instead of adding a second seat.
 - During an active match a new peer can only reclaim a reserved seat by its
   same identity token. A token matching one reserved seat whose old peer is no
-  longer live moves the seat to the new peer; multiple seats with the same
-  token are `ambiguous_identity`; a live old peer is `identity_connected`; a
-  match that cannot yet reclaim is `seat_not_restored`; no seat for the token
-  is `match_started`.
+  longer live moves the seat to the new peer without changing its seat color;
+  multiple seats with the same token are `ambiguous_identity`; a live old peer
+  is `identity_connected`; a match that cannot yet reclaim is
+  `seat_not_restored`; no seat for the token is `match_started`.
 - Four clients on one machine MUST use distinct identity tokens. A token that
   matches several seats is refused as ambiguous, and a token whose seat is
   still connected cannot take it over.
@@ -415,7 +415,7 @@ color. Fields are exactly those in
 | `state_revision` | int >= 0 | Authoritative gameplay state revision of this match. It advances when an applied command attempt actually mutates the authoritative table, including deferred automatic consequences; repeated publishes do not advance it. It resets with a new match. |
 | `local_color` | color | The recipient's seat color (`R`, `G`, `B` or `Y`). |
 | `control` | object | Recipient-filtered control projection defined below. |
-| `seats` | array[seat] | All seated records sorted by peer id ascending: `{peer_id, color, player_name}`. A disconnected reserved seat stays listed while the match is active. |
+| `seats` | array[seat] | All seated records sorted by peer id ascending: `{peer_id, color, player_name}`. The four seats carry the distinct colors `R`, `G`, `B`, `Y` assigned at match start; a reclaimed seat keeps its color under its new peer id, so seat colors are not ordered by peer id. A disconnected reserved seat stays listed while the match is active. |
 | `waiting` | array[int] | Sorted ascending unique peer ids of seated peers currently in the match waiting list (disconnected/paused). |
 
 The server MUST NEVER send a full authoritative dump over the network. The
@@ -680,8 +680,9 @@ the stored landing position.
    atomically. A rejected creation leaves the lobby cycle and readiness
    untouched and posts a system notice.
 2. The server assigns colors `R`, `G`, `B`, `Y` to the four seated peer ids in
-   sorted peer-id order. `match_id` increments from the server's monotonic
-   match counter; `state_revision` starts at 0 for the new match.
+   sorted peer-id order once at match creation. `match_id` increments from the
+   server's monotonic match counter; `state_revision` starts at 0 for the new
+   match.
 3. The server publishes the new lobby snapshot first, then the first match
    snapshot to every seated peer. Every subsequent command publishes per-
    recipient snapshots and the requester's result.
@@ -691,9 +692,10 @@ the stored landing position.
    match with the current `match_id`.
 5. Reclaiming a reserved seat with the same identity token requires the match
    to accept the rebind and the old peer to be gone; on success the lobby seat
-   and match seat move together, a system notice is posted, and the reclaimed
-   peer receives the restored private projection. A restored seat clears the
-   pause when the waiting list becomes empty.
+   and match seat move together to the new peer id with the same color, a
+   system notice is posted, and the reclaimed peer receives the restored
+   private projection. A restored seat clears the pause when the waiting list
+   becomes empty.
 6. A finished match (`GAME_OVER`) may be returned to the lobby by any seated
    connected participant using the current `match_id`. A paused match may be
    aborted by any seated connected participant using the current `match_id`. A
@@ -792,7 +794,7 @@ constants by `tests/unit/network/test_protocol_contract.gd`.
 
 | Enum | Wire values |
 | --- | --- |
-| Colors | `R`, `G`, `B`, `Y` (seat assignment follows sorted peer-id order). |
+| Colors | `R`, `G`, `B`, `Y` (assigned once at match creation in initial sorted peer-id order; a reclaimed seat keeps its color). |
 | Directions / fall lines | `north`, `east`, `south`, `west` (index 0..5 on a line). |
 | Fragment kinds | `start`, `straight`, `t`, `cross`, `worm`, `abomination`, `straight_fissure`, `diagonal_fissure`, `instability_point`, `key`, `gate`. |
 | Monster identity | `""`, `worm`, `abomination`. |
@@ -891,7 +893,8 @@ structural validation). Payload-local semantic invariants from this document
 are then applied to every structurally valid vector, including positive
 vectors; known examples are ascending `player_ids`, ascending
 `ready_player_ids`, the ready subset relation and `player_names` keys in lobby
-snapshots, seats, waiting, board-cell position uniqueness and ordering,
+snapshots, seat peer-id ordering and unique colors, waiting ordering and
+seated subset, board-cell position uniqueness and ordering,
 cell-occupant ordering, prisoners and round-queue ordering in match snapshots,
 chat system markers and journal sequence order, and attack-hit monster
 alignment. A normative `accept` vector must pass its schema and all semantic
