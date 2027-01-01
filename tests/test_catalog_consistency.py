@@ -11,7 +11,6 @@ from tests.helpers import (
     DEFEAT_REASONS,
     DIFFICULTY_SIDES,
     DIRECTIONS,
-    EXPECTED_AUDIT_REVISION,
     EXPECTED_CHAT_ENTRY_FIELDS,
     EXPECTED_COMMAND_REQUEST_FIELDS,
     EXPECTED_COMMAND_RESULT_FIELDS,
@@ -68,9 +67,7 @@ EXPECTED_COMMAND_ARGUMENTS = {
 
 
 def _validate_metadata(context, errors):
-    protocol_contract.validate_catalog_metadata(
-        context.root, context.catalog, context.schemas, errors
-    )
+    protocol_contract.validate_catalog_metadata(context.root, context.catalog, errors)
 
 
 def _validate_enums(context, errors):
@@ -103,12 +100,10 @@ def test_catalog_section_matches_schemas(protocol, section):
 
 
 def test_catalog_protocol_metadata(protocol):
-    assert protocol.catalog["protocol"] == {
-        "name": EXPECTED_PROTOCOL_NAME,
-        "normative_document": EXPECTED_NORMATIVE_DOCUMENT,
-        "audit_revision": EXPECTED_AUDIT_REVISION,
-        "schema_version": EXPECTED_SCHEMA_VERSION,
-    }
+    metadata = protocol.catalog["protocol"]
+    assert metadata["name"] == EXPECTED_PROTOCOL_NAME
+    assert metadata["normative_document"] == EXPECTED_NORMATIVE_DOCUMENT
+    assert metadata["schema_version"] == EXPECTED_SCHEMA_VERSION
     assert protocol.catalog["schema_validation"]["draft"] == (
         "https://json-schema.org/draft/2020-12/schema"
     )
@@ -207,7 +202,6 @@ def test_catalog_rejection_codes(protocol):
 
 def test_catalog_rpc_inventory(protocol):
     rpcs = protocol.catalog["rpcs"]
-    assert len(rpcs) == 13
     assert [rpc["method"] for rpc in rpcs] == EXPECTED_RPC_METHODS
     for rpc in rpcs:
         expected_direction = (

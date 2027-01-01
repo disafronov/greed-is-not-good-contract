@@ -24,23 +24,30 @@ The distributed game does not need access to GitHub.
 
 ## Checks
 
-Use uv and Godot 4.7.2. uv selects Python from `.python-version`. The
-same pytest suite runs locally and in CI:
+Local prerequisites are `uv`, `make` and Godot 4.7.2 (override the binary with
+`GODOT`). uv selects Python from `.python-version` and provisions the pinned
+development tools from `uv.lock`; nothing is installed into the system Python.
 
 ```sh
-uv run --locked pytest
+make prepare   # uv sync --locked
+make godot     # gdformat, gdlint, quick pre-commit hooks and native Godot tests
+make python    # pytest protocol and static GDScript checks
+make all       # prepare, godot and python, run sequentially
 ```
 
-`scripts/check.sh` is a thin compatibility wrapper around the same
-invocation. The Python tools are a non-packaged uv project. Commit `uv.lock`
-with any dependency change. Godot consumers only use the contract files.
+`make install` installs the pre-commit Git hook explicitly and is not part of
+`make prepare`. The hook runs only the quick checks in `.pre-commit-config.yaml`,
+not the full contract suite. The Python tools are a non-packaged uv project;
+all dependencies live in the `dev` dependency group. Commit `uv.lock` with any
+dependency change. Godot consumers only use the contract files.
 
-The schema checker uses a local reference registry and verifies the schemas,
-catalog metadata, enums, fields, commands and rejection codes against each
-other. The binding checker verifies RPC declarations, annotations, node paths,
-handler hooks and consumer independence. Python orchestrates the standalone
-Godot probe in an isolated temporary project: it checks the contract script
-constants, signals, method signatures and RPC hook dispatch against the
-catalog. See [docs/testing.md](docs/testing.md) for the coverage map.
+The native Godot test project under `tests/godot/` checks compilation,
+inheritance, signals, method signatures, constants, native RPC configuration
+and hook dispatch against independent expectations. The pytest suite validates
+the protocol schemas, the catalog and vector JSON Schemas, normative
+conformance vectors, catalog consistency, version compatibility and static
+GDScript declarations through the gdtoolkit parser. The Contract workflow runs
+the same three `make` stages. See [docs/testing.md](docs/testing.md) for the
+coverage map, maintenance workflow, technical choices and limitations.
 Consumer integration tests remain in the consumer repositories and exercise
 the actual RPC endpoints, authorization, gameplay and network behavior.

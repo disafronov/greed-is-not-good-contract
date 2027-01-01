@@ -26,12 +26,13 @@ Machine-readable material lives next to this file:
   semantic-only reject allowlist.
 - `docs/protocol/vectors/vectors.json` - positive and negative conformance
   vectors.
-- `scripts/check_protocol_contract.py` - independent draft 2020-12 schema and
-  vector check run by `make check-protocol-contract`; it needs no Godot runtime
-  and uses pinned dependencies.
-- `tests/unit/network/test_protocol_contract.gd` - checks the catalog and
-  vectors against both implementations, the existing decoders and the
-  controlled server fixture.
+- `docs/protocol/vectors/catalog.schema.json` and `vectors.schema.json` -
+  Draft 2020-12 JSON Schemas for the catalog and conformance vector documents.
+- `tests/` - independent draft 2020-12 schema, catalog, vector and static
+  GDScript checks run by `make python` with pinned dependencies; they need no
+  Godot runtime.
+- `tests/godot/test_contract.gd` - native Godot checks of the shipped bindings,
+  run by `make godot`.
 
 ## Status and normative language
 
@@ -881,10 +882,10 @@ plus an RFC 7386 JSON Merge Patch, then has:
   `accept` envelopes with those result codes.
 
 The structural schema check is independent of Godot:
-`scripts/check_protocol_contract.py`, run by
-`make check-protocol-contract` and the CI lint job with pinned
-`jsonschema==4.26.0` and `referencing==0.37.0`, validates every schema document
-as draft 2020-12, resolves every `$ref` against the local schema registry, and
+the pytest suite, run by `make prepare` and `make python` with pinned
+`jsonschema==4.26.0` and `referencing==0.37.0` from the uv dev dependency group,
+validates every schema document as draft 2020-12, resolves every `$ref` against
+the local schema registry, and
 validates every vector's materialized payload against its category schema,
 including vectors that carry an authorization `peer_id` (authorization context
 never skips structural validation). A normative `accept` vector must pass its

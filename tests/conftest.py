@@ -6,7 +6,6 @@ import pytest
 
 from tests.helpers import (
     build_protocol_context,
-    run_godot_check,
     validation_errors,
 )
 
@@ -35,9 +34,3 @@ def validate_common(validate):
         return validate("common.schema.json", payload, f"/$defs/{definition}")
 
     return _validate_common
-
-
-@pytest.fixture(scope="session")
-def godot_check(tmp_path_factory):
-    """Execute the isolated headless Godot contract probe once."""
-    return run_godot_check(tmp_path_factory.mktemp("godot-contract-check"))

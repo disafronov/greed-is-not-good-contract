@@ -9,7 +9,6 @@ from tests.helpers import (
     JOIN_REJECTION_CODES,
     MISSING,
     TRANSIENT_JOIN_CODES,
-    godot_checks_by_name,
     load_bases,
     modify,
 )
@@ -90,15 +89,3 @@ def test_request_join_carries_protocol_version_and_unsupported_version_rejection
     assert "unsupported_version" in protocol.catalog["join_rejection"]["codes"]
     assert "unsupported_version" not in protocol.catalog["join_rejection"]["transient"]
     assert protocol.catalog["join_rejection"]["transient"] == TRANSIENT_JOIN_CODES
-
-
-def test_godot_contract_scripts_share_schema_version_three(godot_check):
-    checks = godot_checks_by_name(godot_check.report)
-    for name in (
-        "constant:LobbyContract.SCHEMA_VERSION",
-        "constant:MatchSessionContract.SCHEMA_VERSION",
-    ):
-        assert name in checks, name
-        assert checks[name]["ok"] is True
-        assert checks[name]["actual"] == EXPECTED_SCHEMA_VERSION
-        assert checks[name]["expected"] == EXPECTED_SCHEMA_VERSION

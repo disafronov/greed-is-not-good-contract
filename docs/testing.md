@@ -1,115 +1,132 @@
-# Contract regression tests
+# Contract verification
 
-The contract repository is a non-packaged Python/uv tooling project. Its
-standalone contract regression suite runs with pytest and observes the
-normative protocol schemas, catalog, conformance vectors and Godot binding
-without requiring either consumer repository.
+The contract repository is a non-packaged Python/uv tooling project with two
+verification stages, both driven by shared `make` targets:
 
-## Commands
+- **Godot stage (`make godot`)** — `gdformat --check` and `gdlint` from the
+  uv-installed gdtoolkit, the standard pre-commit quick hooks, then native
+  Godot tests in `tests/godot/`.
+- **Python stage (`make python`)** — pytest schema, meta-schema, reference,
+  catalog, vector and static GDScript verification.
 
-Use uv and Godot 4.7.2. uv selects Python from `.python-version`.
+Both stages observe only this contract repository and the published protocol
+documents; neither requires a consumer repository.
+
+## Local prerequisites and targets
+
+Local prerequisites are `uv`, GNU `make` and Godot 4.7.2. Override the Godot
+binary with `GODOT=/path/to/godot`. uv resolves Python from `.python-version`
+and installs the pinned tools from `uv.lock`; no system installation or
+explicit `uv python install` is required.
 
 ```sh
-uv run --locked pytest
+make prepare   # uv sync --locked
+make godot     # gdformat, gdlint, quick hooks and native Godot tests
+make python    # uv run --no-sync pytest
+make all       # prepare, then godot, then python
 ```
 
-`scripts/check.sh` is a thin compatibility wrapper around that command. The
-godot executable is resolved from `GODOT` or from `PATH`; a missing Godot
-binary is a hard test failure, never a silent skip.
+`make all` invokes each stage in order even when `make -j` is used. The first
+`make godot` provisions pre-commit's standard hook environment on demand from
+`.pre-commit-config.yaml`; subsequent runs reuse it. The Godot stage calls
+`gdformat` and `gdlint` directly and skips their local pre-commit hooks in that
+invocation so they run once; the other hooks still run through pre-commit.
 
-## Test layout and coverage map
+Git hook installation is explicit and separate from `make prepare`:
 
-| Requirement | Tests | What is covered |
+```sh
+make prepare
+make install   # uv run --no-sync pre-commit install
+```
+
+The installed pre-commit hook runs the quick hooks only: standard
+JSON/YAML/TOML and Git hygiene checks plus GDScript formatting and linting.
+It does not run the schema, vector or native Godot suites. GDScript tooling is
+taken from the existing uv environment (`uv run --no-sync gdformat` and
+`gdlint`), so pre-commit does not install a second copy.
+
+## CI stages
+
+The Contract workflow keeps the existing godot-ci image and setup-uv caching,
+selects Python from `.python-version` and explicitly prepares the environment
+before the three sequential make steps:
+
+1. `make prepare`
+2. `make godot`
+3. `make python`
+
+No sync or check commands are duplicated in YAML. In CI, `make godot` runs
+`gdformat` and `gdlint` directly and the standard pre-commit hooks with the
+local GDScript hooks skipped, so every quick check runs once without duplicate
+execution. The Python stage does not invoke Godot and the Godot stage does not
+import Python modules.
+
+## Coverage ownership
+
+| Requirement | Owner | Tests and evidence |
 | --- | --- | --- |
-| All 11 schemas, positive/negative/boundary cases | `tests/test_protocol_schemas.py` | The exact schema file set, draft 2020-12 validity, local `$ref` resolution, every `common` definition and enum beside positive, negative and boundary payloads for all root and embedded schemas. |
-| All documented command/control/result/rejection variants | `tests/test_protocol_schemas.py`, `tests/test_catalog_consistency.py` | All 20 command kinds and their argument shapes, all control phases, roll reasons, reroll policies, snapshot and chat limits, all command rejection codes and every join rejection code with its transient classification. |
-| All conformance vectors (currently 155) | `tests/test_conformance_vectors.py` | Every vector in `docs/protocol/vectors/vectors.json` is parameterized and materialized from its base plus merge patch or own payload, then checked against its category schema and normative outcome. The semantic-only allowlist is pinned to its one documented entry and the named rule is exercised directly. |
-| Catalog consistency | `tests/test_catalog_consistency.py` | Catalog metadata, limits, transport, network paths, enums, field lists, command argument tables, rejection codes and the 13-RPC inventory are checked against independent documented expectations and against the schemas through the checker library. |
-| Version compatibility | `tests/test_version_compatibility.py` | Schema version 3 is shared by the catalog, the three versioned schemas and the Godot contract constants; missing, legacy 2, fractional, wrong-type and boolean versions fail; legacy rule-set options fail; `request_join` keeps `protocol_version` with its `-1` default and rejects mismatches as `unsupported_version`. |
-| All 13 RPC declarations, annotations, constants and node paths | `tests/test_binding_static.py`, `tests/test_binding_godot.py` | The static checker validates every catalog RPC entry, its exact `@rpc` annotation, declaration, handler hook, node path and consumer independence. The isolated Godot probe verifies the script constants and `network_paths.gd` constants at runtime. |
-| Actual GDScript hook dispatch and argument forwarding | `tests/test_binding_godot.py` | One isolated headless Godot subprocess loads the contract scripts, calls every RPC endpoint directly, captures the hook call and verifies `_rpc_sender_id()` forwarding and every argument value, including `request_join` defaults and explicit protocol version. The same run observes the documented contract signals and runtime method signatures. |
-| Checker failure paths with corrupted temporary fixtures | `tests/test_checker_failures.py`, `tests/test_binding_godot.py` | Each failure case copies the repository material into a temporary root, applies one deliberate corruption, runs the checker or Godot probe and asserts the specific independent expected error or named failed check. |
-| CI integration | `.github/workflows/contract.yml` | The existing Contract PR job runs `uv sync --locked` and the same `uv run --locked pytest` command. No redundant workflow job is added. |
+| GDScript compilation, inheritance and class names | Godot stage | `tests/godot/test_contract.gd` loads all three shipped scripts, instantiates them, checks base types (`Node`/`RefCounted`), class names and probe subclass inheritance. |
+| Contract constants | Godot stage | Native script reflection compares schema version, system author, difficulty sides, field lists and every `network_paths.gd` constant with independent expected values. |
+| Signals and method surface | Godot stage | Native reflection checks the exact signal arguments and the complete method surface (RPC methods, hooks and `_rpc_sender_id`) with argument types, defaults and return types. |
+| RPC declarations and behavior | Godot stage | `Script.get_rpc_config()` verifies the engine-parsed `@rpc` mode, transfer mode, local-call setting and channel for every endpoint; probe subclasses verify hook dispatch and argument forwarding for all 13 endpoints, including `request_join` default and explicit protocol versions. |
+| GDScript formatting and lint | Godot stage | `gdformat --check` and `gdlint` from pinned gdtoolkit 4.5.0 via uv; local pre-commit hooks reuse the same uv installation without a second install. |
+| Quick JSON/YAML/TOML and Git hygiene | Godot stage | `pre-commit-hooks` v6.0.0 standard hooks configured in `.pre-commit-config.yaml`, run on commit and in CI by `make godot` with the local GDScript hooks skipped. |
+| All 11 protocol schemas | Python stage | `tests/test_protocol_schemas.py`: exact schema inventory, draft 2020-12 validity, local `$ref` resolution, every common definition and enum with positive, negative and boundary cases. |
+| Catalog and vector JSON Schemas | Python stage | `tests/test_catalog_vector_schemas.py`: `docs/protocol/vectors/catalog.schema.json` and `vectors.schema.json` are valid Draft 2020-12 schemas, accept the real documents and reject malformed mutations. |
+| Normative conformance vectors | Python stage | `tests/test_conformance_vectors.py`: every vector is materialized from its base and merge patch (or own payload), checked against its category schema and normative outcome; the semantic-only allowlist is pinned and exercised. No fixed vector/ref count is asserted. |
+| Catalog consistency and version compatibility | Python stage | `tests/test_catalog_consistency.py`, `tests/test_version_compatibility.py`: catalog metadata, limits, transport, network paths, enums, fields, commands, rejection codes and RPC inventory are checked against schemas and independent documented expectations; schema version 3 compatibility boundaries and legacy rule-set rejection remain covered. |
+| Static GDScript cross-verification | Python stage | `tests/test_gdscript_static.py` uses the gdtoolkit parser to parse the actual shipped scripts, catalog `func` declarations and `@rpc` annotations; it cross-checks constants, imports, method signatures, node paths and RPC annotations against the catalog. |
 
-The underlying implementations audited from the repository remain used by the
-suite and by direct invocations:
+## Technical choices and limitations
 
-- `scripts/check_protocol_contract.py` — schema, catalog and vector checker;
-  tests import its pure helpers and exercise its CLI on corrupted fixtures.
-- `scripts/check_binding.py` — static RPC binding checker; tests call its
-  validation helpers per RPC and run its CLI on corrupted fixtures.
-- `scripts/check_contract.gd` — Godot probe copied into a temporary scratch
-  project by `tests/helpers.py`; no permanent Godot project is committed.
-- `tests/helpers.py` and `tests/conftest.py` — shared fixtures for loaded
-  schema context, payload mutation, checker subprocesses and the isolated
-  Godot project runner.
-
-## Isolation and determinism
-
-- Every Godot run copies `godot/` and `docs/` into a pytest temporary
-  directory, writes a minimal `project.godot` there, and isolates
-  `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` inside that
-  directory. Nothing is written into the checkout or the user's Godot data.
-- The Godot probe runs sequentially; the suite uses no GDUnit, no separate
-  Godot test framework, no permanent project and no parallel test
-  orchestration.
-- The suite depends only on the pinned Python packages in `pyproject.toml`,
-  `uv.lock` and Godot 4.7.2. Failure fixtures use independent expected
-  outcomes rather than deriving expectations from the corrupted input.
+- **GDScript parsing**: `tests/gdscript.py` uses the public
+  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit 4.5.0, pinned in the
+  dev dependency group) rather than regular expressions. The grammar/node
+  names are coupled to the pinned gdtoolkit release; compatibility is verified
+  by parsing every shipped script and every catalog `func` declaration in the
+  test suite. A future gdtoolkit upgrade must rerun `make python` and adjust
+  only this adapter if the parse tree changes.
+- **Godot reflection**: the native suite uses engine facilities only:
+  `Script.get_script_method_list()`, `get_script_signal_list()`,
+  `get_script_constant_map()`, `get_global_name()`,
+  `get_instance_base_type()` and `get_rpc_config()`. A minimal native
+  `SceneTree` runner is used. GdUnit4 was evaluated and not adopted because it
+  would add a test framework and addon dependency for a small contract surface;
+  the checked-in test project stays under `tests/godot/` and no test-only code
+  is added to the shipped `godot/` bindings.
+- **Machine-readable runtime observations**: not emitted. The native stage
+  observes engine reflection directly against independent expectations, while
+  the Python stage independently parses the same sources with gdtoolkit and
+  validates the schemas, catalog and vectors. A runtime report would duplicate
+  the native assertions and require cross-stage artifacts; the current design
+  avoids copying fixtures or echoing catalog values as observations.
+- **Removed redundancy**: the obsolete `scripts/` checkers and wrapper are
+  gone; pytest imports the validation helpers directly, the native Godot tests
+  replace the Python-orchestrated probe, fixed vector/reference counts and the
+  historical audit SHA gate are removed, and mutation checks are not kept as
+  subprocess fixture copies.
+- **Scope**: consumer-owned authorization, seating, gameplay rules,
+  projections, real network transport and end-to-end RPC integration remain
+  consumer responsibilities. The suite requires Godot 4.7.2 for the native
+  stage; a missing binary is a hard failure, never a silent skip.
 
 ## Maintaining the contract
 
 - **Add or change a schema**: update the schema, the catalog mapping and the
-  vector payloads; add or adjust boundary cases in `tests/test_protocol_schemas.py`.
-  If a new schema file is added, update `SCHEMA_FILES` and the expected
-  mapping in `tests/helpers.py` so the exact schema inventory stays pinned.
-- **Add or change a vector**: no test edit is needed for ordinary vectors;
-  each entry is automatically parameterized. If a normative reject stays
-  valid for its structural schema, add it to the catalog allowlist and define
-  the semantic rule in `scripts/check_protocol_contract.py`, then extend the
-  semantic-rule tests in `tests/test_conformance_vectors.py`.
-- **Add or change a command**: update the catalog command table, the
-  `command_request` branch and `COMMAND_KINDS` (plus the expected arguments in
-  `tests/test_catalog_consistency.py` and the positive payload builder in
-  `tests/test_protocol_schemas.py`); the catalog-vs-schema checks fail until
-  all three agree.
-- **Add or change a constant, enum, field list or limit**: update the catalog,
-  the Godot constant and the independent expected table in `tests/helpers.py`;
-  the Godot probe and Python catalog tests then pin the value together.
+  vector payloads; add or adjust boundary cases in
+  `tests/test_protocol_schemas.py` and keep `SCHEMA_FILES` in
+  `tests/helpers.py` in sync.
+- **Add or change a vector**: no test edit is needed for ordinary vectors; each
+  entry is automatically parameterized and the vector JSON Schema validates
+  its shape. If a normative reject stays valid for its structural schema, add
+  it to the catalog allowlist and define the semantic rule in
+  `tests/protocol_contract.py`, then extend the semantic-rule tests.
+- **Add or change a command or constant**: update the catalog, the schema or
+  Godot source, and the independent expectation in `tests/helpers.py` and the
+  native expectations in `tests/godot/test_contract.gd`.
 - **Add or change an RPC**: update the catalog entry, the contract script and
-  the Godot probe expectations in `tests/test_binding_godot.py`; the static
-  checker verifies the annotation, declaration, hook and node path, and the
-  Godot probe verifies the runtime signature, signal surface and forwarded
-  arguments.
-- **Change a checker**: run `uv run --locked pytest`; every failure case is
-  named and reports the exact expected error substring. Add a temporary
-  corrupted fixture case for each newly discovered checker failure mode.
-
-## Demonstrated intentional regression failures
-
-Representative regressions were introduced temporarily in the working copy
-and the matching named pytest tests failed as intended; the repository was
-then restored and the full suite passed:
-
-| Intentional regression | Failing test evidence |
-| --- | --- |
-| Change a vector's normative outcome to accept a payload rejected by its schema | `tests/test_conformance_vectors.py` and `test_protocol_checker_detects_corrupted_fixture[vector-normative-accept-rejected]` |
-| Change the catalog `schema_version` or an RPC annotation | catalog metadata and binding declaration tests respectively |
-| Remove a handler hook or change an argument-forwarding expression | `scripts/check_binding.py` hook failure and Godot `rpc_hook:*` failure tests |
-| Change a contract constant such as `SCHEMA_VERSION` or a network path | Godot `constant:*` named check failures |
-| Corrupt a schema `$ref` or reject allowlist entry | `tests/test_checker_failures.py` named protocol checker failures |
-
-The fixture tests above keep those failure paths executable in the normal
-suite, so a checker that stops detecting a corrupted fixture fails its own
-test instead of silently passing.
-
-## Limitations and non-goals
-
-- Consumer-owned authorization, seating, gameplay rules, projections, real
-  network transport and end-to-end RPC integration remain consumer
-  responsibilities and are not exercised from this contract repository.
-- Vectors record both `normative` contract behavior and the audited `current`
-  consumer behavior; this repository checks the structural schema outcome and
-  normative vector classification, not the consumer implementation.
-- The suite requires Godot 4.7.2 for the binding probe; it intentionally does
-  not skip the binding tests when Godot is unavailable.
+  the native probe/expectation; the static Python test, native RPC config check
+  and hook dispatch check must all pass.
+- **Change a gdtoolkit version**: update the pinned dev dependency, rerun
+  `uv lock`, and run `make godot` and `make python` to verify the parser
+  adapter against the actual contract syntax.

@@ -476,7 +476,7 @@ def test_common_shape_definitions(validate_common, definition, payload, valid):
     assert (not errors) is valid, errors
 
 
-def test_schema_file_set_is_exactly_the_eleven_published_schemas():
+def test_schema_file_set_is_exactly_the_published_schemas():
     actual = sorted(path.name for path in SCHEMA_DIR.glob("*.schema.json"))
     assert actual == SCHEMA_FILES
 

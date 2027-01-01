@@ -1,0 +1,697 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.test/protocol/vectors/catalog.schema.json",
+  "title": "Greed protocol catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "schema_validation",
+    "network_paths",
+    "transport",
+    "limits",
+    "enums",
+    "fields",
+    "commands",
+    "command_rejection",
+    "join_rejection",
+    "rpcs"
+  ],
+  "properties": {
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "normative_document",
+        "audit_revision",
+        "schema_version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normative_document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "audit_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "schema_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "schema_validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "draft",
+        "root_schemas",
+        "semantic_only_rejects"
+      ],
+      "properties": {
+        "draft": {
+          "const": "https://json-schema.org/draft/2020-12/schema"
+        },
+        "root_schemas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lobby_snapshot",
+            "match_settings",
+            "match_snapshot",
+            "chat_entry",
+            "chat_journal",
+            "command_request",
+            "command_result"
+          ],
+          "properties": {
+            "lobby_snapshot": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match_settings": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match_snapshot": {
+              "type": "string",
+              "minLength": 1
+            },
+            "chat_entry": {
+              "type": "string",
+              "minLength": 1
+            },
+            "chat_journal": {
+              "type": "string",
+              "minLength": 1
+            },
+            "command_request": {
+              "type": "string",
+              "minLength": 1
+            },
+            "command_result": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "semantic_only_rejects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "category",
+              "name",
+              "rule"
+            ],
+            "properties": {
+              "category": {
+                "enum": [
+                  "lobby_snapshot",
+                  "match_settings",
+                  "match_snapshot",
+                  "chat_entry",
+                  "chat_journal",
+                  "command_request",
+                  "command_result"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rule": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "network_paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ROOT",
+        "NETWORK",
+        "LOBBY",
+        "MATCH_SESSION",
+        "NETWORK_RELATIVE",
+        "LOBBY_RELATIVE",
+        "MATCH_SESSION_RELATIVE",
+        "LOBBY_FROM_NETWORK",
+        "MATCH_SESSION_FROM_NETWORK",
+        "LOBBY_SIBLING",
+        "MATCH_SESSION_SIBLING",
+        "MATCH_SESSION_FROM_LOBBY",
+        "LOBBY_FROM_MATCH_SESSION"
+      ],
+      "properties": {
+        "ROOT": {
+          "type": "string",
+          "minLength": 1
+        },
+        "NETWORK": {
+          "type": "string",
+          "minLength": 1
+        },
+        "LOBBY": {
+          "type": "string",
+          "minLength": 1
+        },
+        "MATCH_SESSION": {
+          "type": "string",
+          "minLength": 1
+        },
+        "NETWORK_RELATIVE": {
+          "type": "string",
+          "minLength": 1
+        },
+        "LOBBY_RELATIVE": {
+          "type": "string",
+          "minLength": 1
+        },
+        "MATCH_SESSION_RELATIVE": {
+          "type": "string",
+          "minLength": 1
+        },
+        "LOBBY_FROM_NETWORK": {
+          "type": "string",
+          "minLength": 1
+        },
+        "MATCH_SESSION_FROM_NETWORK": {
+          "type": "string",
+          "minLength": 1
+        },
+        "LOBBY_SIBLING": {
+          "type": "string",
+          "minLength": 1
+        },
+        "MATCH_SESSION_SIBLING": {
+          "type": "string",
+          "minLength": 1
+        },
+        "MATCH_SESSION_FROM_LOBBY": {
+          "type": "string",
+          "minLength": 1
+        },
+        "LOBBY_FROM_MATCH_SESSION": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_port",
+        "default_max_clients",
+        "tls_ca_env",
+        "auth_timeout_seconds",
+        "auth_max_token_bytes",
+        "empty_match_grace_seconds",
+        "system_author"
+      ],
+      "properties": {
+        "default_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "default_max_clients": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tls_ca_env": {
+          "type": "string",
+          "minLength": 1
+        },
+        "auth_timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "auth_max_token_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "empty_match_grace_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "system_author": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_players",
+        "min_players",
+        "chat_max_chars",
+        "chat_max_entries",
+        "player_name_max_chars",
+        "max_request_outcomes",
+        "reconnect_attempts",
+        "reconnect_delay_seconds"
+      ],
+      "properties": {
+        "max_players": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "min_players": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chat_max_chars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chat_max_entries": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "player_name_max_chars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_request_outcomes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reconnect_attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reconnect_delay_seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "enums": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "colors",
+        "directions",
+        "fragment_kinds",
+        "monsters",
+        "cube_types",
+        "defeat_reasons",
+        "control_phase",
+        "roll_reason",
+        "roll_reason_none",
+        "reroll_policy",
+        "settings_options",
+        "difficulty_sides",
+        "threat_kinds"
+      ],
+      "properties": {
+        "colors": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "R",
+              "G",
+              "B",
+              "Y"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "directions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "north",
+              "east",
+              "south",
+              "west"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "fragment_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "monsters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "cube_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "defeat_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "control_phase": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "roll_reason": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "roll_reason_none": {
+          "type": "integer"
+        },
+        "reroll_policy": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "settings_options": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "difficulty_sides": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uniqueItems": true
+        },
+        "threat_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lobby_snapshot",
+        "chat_entry",
+        "match_snapshot",
+        "seat",
+        "control_snapshot",
+        "control_optional",
+        "match_settings",
+        "command_request",
+        "command_result",
+        "table_snapshot"
+      ],
+      "properties": {
+        "lobby_snapshot": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "chat_entry": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "match_snapshot": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "seat": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "control_snapshot": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "control_optional": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "match_settings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "command_request": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "command_result": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "table_snapshot": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "arguments",
+          "phase"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "phase": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "command_rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "codes",
+        "accepted",
+        "engine_rejected"
+      ],
+      "properties": {
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "accepted": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "engine_rejected": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      }
+    },
+    "join_rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "codes",
+        "transient"
+      ],
+      "properties": {
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        },
+        "transient": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "rpcs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "method",
+          "node",
+          "contract",
+          "direction",
+          "mode",
+          "sync",
+          "transfer",
+          "channel",
+          "annotation",
+          "declaration",
+          "handler_hook"
+        ],
+        "properties": {
+          "method": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "node": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contract": {
+            "type": "string",
+            "pattern": "^res://addons/contract/godot/[a-z_]+\\.gd$"
+          },
+          "direction": {
+            "enum": [
+              "client_to_server",
+              "server_to_client"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "any_peer",
+              "authority"
+            ]
+          },
+          "sync": {
+            "enum": [
+              "call_remote",
+              "call_local"
+            ]
+          },
+          "transfer": {
+            "enum": [
+              "reliable",
+              "unreliable",
+              "unreliable_ordered"
+            ]
+          },
+          "channel": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "annotation": {
+            "type": "string",
+            "pattern": "^@rpc\\("
+          },
+          "declaration": {
+            "type": "string",
+            "pattern": "^func [a-z][a-z0-9_]*\\("
+          },
+          "handler_hook": {
+            "type": "string",
+            "pattern": "^_handle_[a-z][a-z0-9_]*$"
+          }
+        }
+      }
+    }
+  }
+}
