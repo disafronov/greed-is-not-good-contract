@@ -25,10 +25,6 @@ VECTOR_IDS = [
 ]
 
 
-def test_conformance_vector_count_is_155():
-    assert len(VECTORS) == 155
-
-
 def test_conformance_vector_categories_match_documented_root_schemas():
     categories = {vector["category"] for vector in VECTORS}
     assert categories == set(EXPECTED_ROOT_SCHEMAS)

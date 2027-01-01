@@ -1,0 +1,32 @@
+minimum_pre_commit_version: "4.7.0"
+default_install_hook_types:
+  - pre-commit
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: gdformat
+        name: gdformat
+        language: system
+        entry: uv run --no-sync gdformat --check
+        files: '\.gd$'
+      - id: gdlint
+        name: gdlint
+        language: system
+        entry: uv run --no-sync gdlint
+        files: '\.gd$'

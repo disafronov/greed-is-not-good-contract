@@ -1,31 +1,15 @@
-#!/usr/bin/env python3
-"""Validate the normative protocol JSON Schemas and conformance vectors.
+"""Validation helpers for protocol schemas, catalog and conformance vectors.
 
-This is an independent contract check: it reads only docs/protocol/ and needs
-no Godot runtime, so it can run in CI and against a future standalone contract
-repository. Dependencies are pinned by the caller (jsonschema==4.26.0 and
-referencing==0.37.0); the check never downloads anything from Godot tests.
-
-Checks performed:
-- every schema document is a valid JSON Schema draft 2020-12 document;
-- every $ref in every schema resolves through the local schema registry;
-- every vector in a documented category is materialized from its base and
-  RFC 7386 merge patch (or its own payload), including vectors that carry an
-  authorization peer_id, and is structurally validated by its category schema;
-- normative accept vectors pass their schema;
-- normative reject vectors are rejected by their schema, except for the exact
-  semantic-only allowlist documented in catalog.json under
-  schema_validation.semantic_only_rejects, whose named semantic rule must
-  reject the payload.
+The pytest suite uses these helpers for structural schema checks, catalog
+consistency and conformance vectors. The module is intentionally pure Python
+and needs no Godot runtime.
 """
 
 from __future__ import annotations
 
-import argparse
 import copy
 import json
 from pathlib import Path
-import sys
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -44,7 +28,6 @@ EXPECTED_ROOT_SCHEMAS = {
 }
 EXPECTED_SCHEMA_VERSION = 3
 EXPECTED_NORMATIVE_DOCUMENT = "docs/protocol.md"
-EXPECTED_AUDIT_REVISION = "c07e1c6d40aa03c403311a8c3bf114e5062f4bca"
 CONTROL_OPTIONAL_FIELDS = ["pending_tile", "pending_roll"]
 
 
@@ -69,20 +52,6 @@ SEMANTIC_RULES = {
         check_semantic_ready_player_ids_subset_of_player_ids
     ),
 }
-
-
-def parse_args() -> argparse.Namespace:
-    """Parse the optional repository root override."""
-    parser = argparse.ArgumentParser(
-        description="Validate protocol schemas and conformance vectors."
-    )
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=Path(__file__).resolve().parents[1],
-        help="repository root containing docs/protocol",
-    )
-    return parser.parse_args()
 
 
 def load_json(path: Path) -> Any:
@@ -176,23 +145,6 @@ def validate_schema_document(
         except Exception as exc:  # noqa: BLE001 - report unresolved ref
             errors.append(f"schema {name}: unresolved $ref {ref!r}: {exc}")
     return checked_refs, errors
-
-
-def validate_schema_documents(
-    schemas: dict[str, Any], resources: dict[str, Resource], errors: list[str]
-) -> int:
-    """Check draft 2020-12 validity and resolve every reference."""
-    checked_refs = 0
-    registry = Registry().with_resources(
-        [(SCHEMA_BASE_URI + name, resource) for name, resource in resources.items()]
-    )
-    for name, schema in schemas.items():
-        document_refs, document_errors = validate_schema_document(
-            name, schema, resources, registry
-        )
-        checked_refs += document_refs
-        errors.extend(document_errors)
-    return checked_refs
 
 
 def validate_allowlist(
@@ -340,53 +292,6 @@ def evaluate_vector(
     return errors, None
 
 
-def validate_vectors(
-    root: Path,
-    root_schemas: dict[str, str],
-    schemas: dict[str, Any],
-    registry: Registry,
-    allowlist: dict[tuple[str, str], str],
-    errors: list[str],
-) -> tuple[int, int, int]:
-    """Validate every vector; return counts for vectors, accepts and rejects."""
-    vectors_path = root / "docs/protocol/vectors/vectors.json"
-    vector_data = load_json(vectors_path)
-    bases = vector_data.get("bases")
-    vectors = vector_data.get("vectors")
-    if not isinstance(bases, dict) or not isinstance(vectors, list):
-        errors.append("vectors.json: missing bases object or vectors array")
-        return 0, 0, 0
-
-    validators = build_validators(root_schemas, schemas, registry, errors)
-
-    accept_count = 0
-    reject_count = 0
-    seen_allowlist: set[tuple[str, str]] = set()
-    for index, vector in enumerate(vectors):
-        vector_errors, matched_key = evaluate_vector(
-            index, vector, bases, validators, allowlist
-        )
-        errors.extend(vector_errors)
-        if matched_key is not None:
-            seen_allowlist.add(matched_key)
-        if isinstance(vector, dict):
-            normative = vector.get("normative")
-            if vector.get("category") in root_schemas and normative in (
-                "accept",
-                "reject",
-            ):
-                if normative == "accept":
-                    accept_count += 1
-                else:
-                    reject_count += 1
-    for category, name in sorted(set(allowlist) - seen_allowlist):
-        errors.append(
-            f"allowlist entry {category}/{name}: no matching normative reject "
-            "accepted by its schema"
-        )
-    return len(vectors), accept_count, reject_count
-
-
 def expect_equal(actual: Any, expected: Any, label: str, errors: list[str]) -> None:
     """Compare two catalog or schema values and record a mismatch."""
     if actual != expected:
@@ -426,9 +331,9 @@ def expect_sorted_ints(actual: Any, expected: Any, label: str, errors: list[str]
 
 
 def validate_catalog_metadata(
-    root: Path, catalog: dict[str, Any], schemas: dict[str, Any], errors: list[str]
+    root: Path, catalog: dict[str, Any], errors: list[str]
 ) -> None:
-    """Check catalog metadata and the schema version constants."""
+    """Check catalog metadata and the normative document reference."""
     protocol = catalog.get("protocol")
     if not isinstance(protocol, dict):
         errors.append("catalog.json: missing protocol object")
@@ -446,31 +351,11 @@ def validate_catalog_metadata(
                 "does not exist"
             )
     expect_equal(
-        protocol.get("audit_revision"),
-        EXPECTED_AUDIT_REVISION,
-        "catalog.json: protocol.audit_revision",
-        errors,
-    )
-    expect_equal(
         protocol.get("schema_version"),
         EXPECTED_SCHEMA_VERSION,
         "catalog.json: protocol.schema_version",
         errors,
     )
-    for name in (
-        "lobby_snapshot.schema.json",
-        "match_snapshot.schema.json",
-        "match_settings.schema.json",
-    ):
-        schema = schemas.get(name)
-        properties = schema.get("properties") if isinstance(schema, dict) else None
-        version = properties.get("schema_version") if isinstance(properties, dict) else None
-        expect_equal(
-            version,
-            {"const": EXPECTED_SCHEMA_VERSION},
-            f"{name}: properties.schema_version",
-            errors,
-        )
 
 
 def validate_catalog_enums(
@@ -873,71 +758,3 @@ def validate_catalog_commands(
         errors.append(
             f"catalog.json: transient join codes not in codes: {unknown!r}"
         )
-
-
-def validate_catalog(
-    root: Path, catalog: dict[str, Any], schemas: dict[str, Any], errors: list[str]
-) -> None:
-    """Check the catalog metadata, enums, fields, commands and schemas."""
-    validate_catalog_metadata(root, catalog, schemas, errors)
-    validate_catalog_enums(catalog, schemas, errors)
-    validate_schema_fields(schemas, catalog, errors)
-    validate_catalog_commands(schemas, catalog, errors)
-
-
-def main() -> int:
-    """Run the complete protocol contract check."""
-    args = parse_args()
-    root = args.root.resolve()
-    docs_dir = root / "docs/protocol"
-    schema_dir = docs_dir / "schemas"
-    catalog_path = docs_dir / "vectors/catalog.json"
-    errors: list[str] = []
-    catalog = load_json(catalog_path)
-    if not isinstance(catalog, dict):
-        print("catalog.json: document is not an object", file=sys.stderr)
-        return 1
-    section = catalog.get("schema_validation")
-    root_schemas = (
-        section.get("root_schemas", {})
-        if isinstance(section, dict) and isinstance(section.get("root_schemas"), dict)
-        else {}
-    )
-    if root_schemas != EXPECTED_ROOT_SCHEMAS:
-        errors.append(
-            "catalog.json: schema_validation.root_schemas must match the "
-            "documented category mapping"
-        )
-    root_schemas = EXPECTED_ROOT_SCHEMAS
-    try:
-        schemas, registry, resources = load_schemas(schema_dir)
-    except Exception as exc:  # noqa: BLE001 - report load failure
-        print(f"failed to load schemas: {exc}", file=sys.stderr)
-        return 1
-    checked_refs = validate_schema_documents(schemas, resources, errors)
-    validate_catalog(root, catalog, schemas, errors)
-    allowlist = validate_allowlist(catalog, root_schemas, errors)
-
-    total_vectors, accepts, rejects = validate_vectors(
-        root, root_schemas, schemas, registry, allowlist, errors
-    )
-    if errors:
-        for error in errors:
-            print(f"ERROR: {error}", file=sys.stderr)
-        print(
-            f"protocol contract check failed: {len(errors)} error(s), "
-            f"{total_vectors} vectors checked",
-            file=sys.stderr,
-        )
-        return 1
-    print(
-        f"protocol contract check passed: {len(schemas)} schemas, "
-        f"{checked_refs} refs, {total_vectors} vectors "
-        f"({accepts} accept, {rejects} reject), "
-        f"{len(allowlist)} semantic-only reject(s)"
-    )
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

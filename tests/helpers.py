@@ -3,8 +3,7 @@
 The expected constants in this module are written from the normative document
 and contract inventory, not read from the catalog under test, so the catalog,
 schemas, contract scripts and bindings have to agree with an independent
-expectation. The module also owns the temporary project runner used for the
-isolated headless Godot subprocess.
+expectation.
 """
 
 from __future__ import annotations
@@ -12,26 +11,19 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 import json
-import os
 from pathlib import Path
-import shutil
-import subprocess
-import sys
-from typing import Any, Callable
+from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from tests import protocol_contract
+
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS_DIR = ROOT / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
-
-import check_binding  # noqa: E402
-import check_protocol_contract as protocol_contract  # noqa: E402
-
 SCHEMA_DIR = ROOT / "docs/protocol/schemas"
 CATALOG_PATH = ROOT / "docs/protocol/vectors/catalog.json"
 VECTORS_PATH = ROOT / "docs/protocol/vectors/vectors.json"
+CATALOG_SCHEMA_PATH = ROOT / "docs/protocol/vectors/catalog.schema.json"
+VECTORS_SCHEMA_PATH = ROOT / "docs/protocol/vectors/vectors.schema.json"
 
 SCHEMA_FILES = [
     "chat_entry.schema.json",
@@ -46,18 +38,9 @@ SCHEMA_FILES = [
     "seat.schema.json",
     "table_snapshot.schema.json",
 ]
-EXPECTED_ROOT_SCHEMAS = {
-    "lobby_snapshot": "lobby_snapshot.schema.json",
-    "match_settings": "match_settings.schema.json",
-    "match_snapshot": "match_snapshot.schema.json",
-    "chat_entry": "chat_entry.schema.json",
-    "chat_journal": "chat_journal.schema.json",
-    "command_request": "command_request.schema.json",
-    "command_result": "command_result.schema.json",
-}
-EXPECTED_SCHEMA_VERSION = 3
-EXPECTED_AUDIT_REVISION = "c07e1c6d40aa03c403311a8c3bf114e5062f4bca"
-EXPECTED_NORMATIVE_DOCUMENT = "docs/protocol.md"
+EXPECTED_ROOT_SCHEMAS = protocol_contract.EXPECTED_ROOT_SCHEMAS
+EXPECTED_SCHEMA_VERSION = protocol_contract.EXPECTED_SCHEMA_VERSION
+EXPECTED_NORMATIVE_DOCUMENT = protocol_contract.EXPECTED_NORMATIVE_DOCUMENT
 EXPECTED_PROTOCOL_NAME = "greed-is-not-good"
 
 COLORS = ["R", "G", "B", "Y"]
@@ -308,6 +291,12 @@ EXPECTED_RPC_METHODS = [
     "end_match",
     "command_result",
 ]
+EXPECTED_LOBBY_RPC_METHODS = EXPECTED_RPC_METHODS[:9]
+EXPECTED_MATCH_RPC_METHODS = EXPECTED_RPC_METHODS[9:]
+RPC_SCRIPT_BY_NODE_KEY = {
+    "lobby_contract.gd": "LOBBY",
+    "match_session_contract.gd": "MATCH_SESSION",
+}
 
 
 class _Missing:
@@ -412,117 +401,3 @@ def validation_errors(
         }
     validator = Draft202012Validator(schema, registry=context.registry)
     return [error.message for error in validator.iter_errors(payload)]
-
-
-def copy_project_fixture(tmp_path: Path) -> Path:
-    """Copy docs and godot into a temporary checker root."""
-    root = tmp_path / "fixture-repo"
-    shutil.copytree(ROOT / "docs", root / "docs")
-    shutil.copytree(ROOT / "godot", root / "godot")
-    return root
-
-
-def update_json(path: Path, update: Callable[[Any], None]) -> None:
-    """Rewrite a JSON fixture after applying an in-place update."""
-    data = load_json(path)
-    update(data)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
-def run_protocol_checker(root: Path) -> subprocess.CompletedProcess[str]:
-    """Run the standalone protocol checker CLI against a fixture root."""
-    return subprocess.run(
-        [
-            sys.executable,
-            str(SCRIPTS_DIR / "check_protocol_contract.py"),
-            "--root",
-            str(root),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
-
-
-def run_binding_checker(root: Path) -> subprocess.CompletedProcess[str]:
-    """Run the standalone binding checker CLI against a fixture root."""
-    return subprocess.run(
-        [
-            sys.executable,
-            str(SCRIPTS_DIR / "check_binding.py"),
-            "--root",
-            str(root),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
-
-
-@dataclass
-class GodotResult:
-    """Captured isolated Godot subprocess result."""
-
-    returncode: int
-    stdout: str
-    stderr: str
-    report: dict[str, Any] | None
-
-
-def godot_checks_by_name(report: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
-    """Index report checks by their stable name."""
-    if not report:
-        return {}
-    return {check["name"]: check for check in report.get("checks", [])}
-
-
-def run_godot_check(
-    tmp_path: Path,
-    mutate: Callable[[Path], None] | None = None,
-    timeout: int = 120,
-) -> GodotResult:
-    """Run the contract probe in an isolated temporary Godot project."""
-    scratch = tmp_path / "godot-scratch"
-    contract = scratch / "addons" / "contract"
-    shutil.copytree(ROOT / "godot", contract / "godot")
-    shutil.copytree(ROOT / "docs", contract / "docs")
-    shutil.copy2(SCRIPTS_DIR / "check_contract.gd", scratch / "check.gd")
-    (scratch / "project.godot").write_text(
-        'config_version=5\n[application]\nconfig/name="Greed contract check"\n',
-        encoding="utf-8",
-    )
-    userdata = scratch / "userdata"
-    userdata.mkdir()
-    if mutate is not None:
-        mutate(contract)
-    report_path = tmp_path / "godot-report.json"
-    env = os.environ.copy()
-    env["XDG_DATA_HOME"] = str(userdata)
-    env["XDG_CONFIG_HOME"] = str(userdata)
-    env["XDG_CACHE_HOME"] = str(userdata)
-    env["CONTRACT_CHECK_REPORT"] = str(report_path)
-    godot = env.get("GODOT") or "godot"
-    resolved = shutil.which(godot)
-    if resolved is None and not Path(godot).is_file():
-        raise AssertionError(
-            f"Godot executable {godot!r} was not found; set GODOT to a Godot 4.7 binary"
-        )
-    completed = subprocess.run(
-        [resolved or godot, "--headless", "--path", str(scratch), "--script", "res://check.gd"],
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
-    )
-    report = None
-    if report_path.is_file():
-        report = json.loads(report_path.read_text(encoding="utf-8"))
-    return GodotResult(
-        returncode=completed.returncode,
-        stdout=completed.stdout,
-        stderr=completed.stderr,
-        report=report,
-    )

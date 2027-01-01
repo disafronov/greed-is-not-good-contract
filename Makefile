@@ -1,0 +1,43 @@
+GODOT ?= godot
+UV ?= uv
+UV_RUN ?= $(UV) run --no-sync
+GDLINT ?= $(UV_RUN) gdlint
+GDFORMAT ?= $(UV_RUN) gdformat
+PRE_COMMIT ?= $(UV_RUN) pre-commit
+PYTEST ?= $(UV_RUN) pytest
+
+.PHONY: all prepare godot python format format-check lint install
+
+# The three stages run sequentially even under parallel make.
+all:
+	$(MAKE) prepare
+	$(MAKE) godot
+	$(MAKE) python
+
+# Provision the pinned Python environment before any other stage.
+prepare:
+	$(UV) sync --locked
+
+# gdformat, gdlint, quick pre-commit hooks and native Godot tests.
+godot:
+	$(MAKE) format-check
+	$(MAKE) lint
+	SKIP=gdformat,gdlint $(PRE_COMMIT) run --all-files
+	$(GODOT) --headless --path tests/godot --script res://test_contract.gd
+
+format:
+	$(GDFORMAT) godot tests/godot
+
+format-check:
+	$(GDFORMAT) --check godot tests/godot
+
+lint:
+	$(GDLINT) godot tests/godot
+
+# Protocol schema, catalog, vector and static GDScript verification.
+python:
+	$(PYTEST)
+
+# Explicit Git hook installation; never part of prepare.
+install:
+	$(PRE_COMMIT) install
