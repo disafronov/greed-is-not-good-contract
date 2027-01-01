@@ -1,8 +1,9 @@
 GODOT ?= godot
 UV ?= uv
 UV_RUN ?= $(UV) run --no-sync
-GDLINT ?= $(UV_RUN) gdlint
-GDFORMAT ?= $(UV_RUN) gdformat
+# gdformat and gdlint are resolved from PATH, matching the CI image toolchain.
+GDLINT ?= gdlint
+GDFORMAT ?= gdformat
 PRE_COMMIT ?= $(UV_RUN) pre-commit
 PYTEST ?= $(UV_RUN) pytest
 

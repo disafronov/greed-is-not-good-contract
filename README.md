@@ -24,9 +24,12 @@ The distributed game does not need access to GitHub.
 
 ## Checks
 
-Local prerequisites are `uv`, `make` and Godot 4.7.2 (override the binary with
-`GODOT`). uv selects Python from `.python-version` and provisions the pinned
-development tools from `uv.lock`; nothing is installed into the system Python.
+Local prerequisites are `uv`, GNU `make`, Godot 4.7.2 (override the binary with
+`GODOT`) and `gdformat`/`gdlint` 4.5.0 on `PATH`. uv selects Python 3.12 from
+`.python-version` and provisions the pinned Python dependencies from `uv.lock`;
+nothing is installed into the system Python. The `gdtoolkit==4.5.0` dev
+dependency provides the same GDScript tools in the uv environment created by
+`make prepare`; `source .venv/bin/activate` puts them on `PATH`.
 
 ```sh
 make prepare   # uv sync --locked
@@ -37,9 +40,10 @@ make all       # prepare, godot and python, run sequentially
 
 `make install` installs the pre-commit Git hook explicitly and is not part of
 `make prepare`. The hook runs only the quick checks in `.pre-commit-config.yaml`,
-not the full contract suite. The Python tools are a non-packaged uv project;
-all dependencies live in the `dev` dependency group. Commit `uv.lock` with any
-dependency change. Godot consumers only use the contract files.
+not the full contract suite. The Godot stage runs `gdformat` and `gdlint` from
+`PATH`. The Python tools are a non-packaged uv project; all dependencies live
+in the `dev` dependency group. Commit `uv.lock` with any dependency change.
+Godot consumers only use the contract files.
 
 The native Godot test project under `tests/godot/` checks compilation,
 inheritance, signals, method signatures, constants, native RPC configuration
