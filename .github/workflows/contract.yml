@@ -17,4 +17,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check the standalone contract
-        run: uv run --no-project --with-requirements requirements.txt ./scripts/check.sh
+        run: uv run --locked ./scripts/check.sh

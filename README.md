@@ -18,12 +18,14 @@ The distributed game does not need access to GitHub.
 
 ## Checks
 
-Install the pinned Python requirements and use Godot 4.7.2:
+Use uv and Godot 4.7.2. The same command runs locally and in CI:
 
 ```sh
-python -m pip install -r requirements.txt
-./scripts/check.sh
+uv run --locked ./scripts/check.sh
 ```
+
+The Python tools are a non-packaged uv project. Commit `uv.lock` with any
+dependency change. Godot consumers only use the contract files.
 
 The schema checker uses a local reference registry. The binding check imports
 the addon in an isolated scratch Godot project. Consumer integration tests

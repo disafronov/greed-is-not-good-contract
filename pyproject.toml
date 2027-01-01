@@ -1,0 +1,11 @@
+[project]
+name = "greed-is-not-good-contract-checks"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema==4.26.0",
+    "referencing==0.37.0",
+]
+
+[tool.uv]
+package = false
