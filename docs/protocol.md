@@ -46,10 +46,8 @@ Machine-readable material lives next to this file:
   `kind`/`code` may be received as `String` or `StringName` by the Godot
   binding, but the logical wire type is `string`.
 - Integer fields are logical integers. The Godot binding carries them as
-  `TYPE_INT`; the command envelope rejects any other Variant type. Snapshot
-  decoders currently accept an integral float for a number of fields as an
-  audit legacy; a conforming future strict decoder MUST enforce the range and
-  type of every field.
+  `TYPE_INT` and the strict validator rejects every other Variant type,
+  including an integral float, for every snapshot, command and result field.
 - A field listed as optional MUST be absent when it has no value. The protocol
   never uses `null` for an optional field except `prisoner.fall_line`, which is
   explicitly `null` or a line position.
@@ -569,9 +567,8 @@ is [schema `command_request.schema.json`](protocol/schemas/command_request.schem
   actor.
 - A command request with any unknown field, wrong type, unknown enum value,
   missing required argument or out-of-range argument is not conforming. The
-  current server validates only the envelope and supported kind before the
-  engine and ignores extra fields; the follow-up strict-validation task MUST
-  reject all malformed forms atomically before any mutation.
+  server validates the complete shape and rejects every malformed form
+  atomically as `invalid_command` before any authoritative mutation.
 
 Command validation and result codes proceed in this order:
 
@@ -871,10 +868,10 @@ plus an RFC 7386 JSON Merge Patch, then has:
 - `category`: `lobby_snapshot`, `match_settings`, `match_snapshot`,
   `chat_entry`, `chat_journal`, `command_result` or `command_request`.
 - `normative`: required conforming behaviour (`accept` or `reject`).
-- `current`: audited c07e1c6d behaviour (`accept` or `reject`), used to record
-  where the current codec is still lenient. The follow-up strict-validation
-  task changes those entries to `reject` as it enforces them; a positive
-  vector is always accepted by both.
+- `current`: consumer conformance outcome after strict validation (#231).
+  Entries that recorded the lenient c07e1c6d behaviour were updated to
+  `reject` once the strict validator enforced them; every consumer now matches
+  `normative`, and a positive vector is always accepted.
 - For `command_request`, `current` means the server passed envelope validation
   (the result code is not `invalid_command`); `current_code` pins the observed
   result code in the controlled active-match fixture. `not_seated`,
@@ -923,7 +920,7 @@ responsibilities and are not treated as payload-local semantic invariants.
 - Each schema's required fields and key enums against the contract constants
   and field lists.
 - Every positive snapshot vector round-trips through the current decoders and
-  projectors; every vector's current outcome matches the audited
+  projectors; every vector's current outcome matches the consumer
   implementation, and every positive command request is accepted by the
   controlled server fixture.
 - Every command-request rejection other than the documented `engine_rejected`
@@ -945,43 +942,36 @@ rest of the behavior: `test_game_common`, `test_common_projections`,
 `test_server_main`, `test_command_journal`, the targeted five-peer network
 scenarios, TLS, capacity, local-server, scene and debug-UI smoke checks.
 
-## Known implementation gaps at audit revision c07e1c6d
+## Strict validation enforcement
 
-These are recorded as audit findings, not as acceptable contract behavior. The
-follow-up strict-validation task (#231) enforces the normative contract and
-updates the corresponding `current` vector entries.
+The audit gaps recorded for revision c07e1c6d are closed by the strict
+validator (#231):
 
-1. `LobbyState.validate_snapshot` checks the exact top-level field set,
-   `schema_version` and the nested settings snapshot, but does not validate
-   the types, ranges or cross-references of `revision`, `config_revision`,
-   `lobby_cycle`, `player_ids`, `ready_player_ids`, `player_names` and
-   `locked_options`. `apply_snapshot` currently coerces, truncates to four
-   players, filters unknown ready ids, normalizes names and accepts an unknown
-   locked option instead of rejecting the snapshot atomically.
-2. `MatchSessionContract.validate_snapshot` checks only the exact top-level
-   field set and `schema_version`; it does not validate any nested table,
-   control, seat or waiting type, enum, range or privacy rule. The client
-   projection decoders default, clamp, deduplicate and ignore unknown nested
-   fields instead of rejecting the snapshot before mutation.
-3. The command request path validates correlation metadata, supported kind and
-   a few envelope types, but ignores unknown extra fields (including
-   underscore-prefixed server internals), `charge` type, argument ranges and
-   several argument shapes; the engine coerces some values with `int()` or
-   `bool()`. `normalize_command_result` checks the seven field types and a
-   non-empty code, but accepts an unknown code, extra fields, a
-   non-positive `request_id`, a negative `state_revision` and an
-   `accepted`/`code` contradiction.
-4. Chat entries and the chat journal are copied by the client without schema
-   validation; a malformed entry is not rejected.
-5. `docs/wip/server-client.md` previously mentioned `schema_version = 2` in
-   its settings-contract paragraph and a `cells` field on targets; this change
-   corrects both references to match the code and this specification (`3`, no
-   `cells` field). The present document and vectors are the normative record.
-6. `JoinRejection.reason` covers `unsupported_version` in code, while the
-   older focused test enumerates only seven join codes; the catalog and the
-   new protocol-contract test cover all eight.
+1. `LobbyProjection.validate_snapshot` validates the complete lobby snapshot:
+   nested match settings, field types and ranges, sorted unique peer ids,
+   `ready_player_ids` as a seated subset, the `player_names` map keyed by
+   seated int peer ids, normalized names and the supported locked options.
+   `apply_snapshot` rejects a non-conforming snapshot before mutation and
+   applies a conforming snapshot exactly as published, without coercion,
+   truncation, deduplication or filtering.
+2. `game/client/network/client_match_session.gd` validates the complete nested
+   match snapshot: table, control (including pending decisions and all action
+   and target shapes), seats, waiting list and recipient visibility. The
+   client projection rejects a malformed snapshot before mutation, emits
+   `snapshot_rejected` and leaves its previous state untouched.
+3. The server validates every command request against the complete per-kind
+   command schema before the engine runs: unknown and underscore-prefixed
+   fields, wrong types, missing or out-of-range arguments and unknown enum
+   values are rejected atomically as `invalid_command`. `normalize_command_result`
+   enforces the full result envelope, including unknown codes, extra fields,
+   invalid ranges and the `accepted`/`code`/`kind` agreement.
+4. Chat entries and the complete journal are validated before the client
+   replaces its local history; a malformed journal emits `chat_rejected` and
+   preserves the previous journal.
+5. `docs/wip/server-client.md` no longer mentions the stale `schema_version = 2`
+   or `cells` target field.
+6. `JoinRejection` and the catalog cover all eight join codes.
 
-No gameplay or UI behavior is changed by this specification. The schemas and
-vectors describe the protocol that both implementations already speak, pin
-the currently enforced subset, and give the strict validator its normative
-target.
+No gameplay or UI behavior is changed by strict validation. The schemas and
+vectors describe the protocol that both implementations speak; the strict
+validator enforces them without weakening the contract.
