@@ -2,8 +2,10 @@ name: Contract
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
