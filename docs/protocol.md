@@ -436,8 +436,9 @@ The table object is [schema
 `table_snapshot.schema.json`](protocol/schemas/table_snapshot.schema.json). Its
 six fields are `board`, `prisoners`, `level`, `turn`, `gold`, `artifacts`.
 
-- `board.cells` is an array of non-empty cell objects sorted by canonical
-  position key (`cell:<row>:<column>` / `line:<side>:<index>`). Each cell has
+- `board.cells` is an array of non-empty cell objects with distinct positions
+  sorted by canonical position key (`cell:<row>:<column>` /
+  `line:<side>:<index>`). Each cell has
   `position` (cell or line position), sorted unique `occupants` colors, optional
   `tile` fragment (present when a floor fragment is placed) and optional
   `treasures` integer >= 1 (omitted when zero). A falling prisoner occupies a
@@ -893,11 +894,12 @@ structural validation). Payload-local semantic invariants from this document
 are then applied to every structurally valid vector, including positive
 vectors; known examples are ascending `player_ids`, ascending
 `ready_player_ids`, the ready subset relation and `player_names` keys in lobby
-snapshots, seats, waiting, board-cell and cell-occupant ordering, prisoners
-and round-queue ordering in match snapshots, chat system markers and journal
-sequence order, and attack-hit monster alignment. A normative `accept` vector
-must pass its schema and all semantic invariants for its category. A normative `reject` vector must be
-rejected by its schema, except for the exact allowlist in `catalog.json` under
+snapshots, seats, waiting, board-cell position uniqueness and ordering,
+cell-occupant ordering, prisoners and round-queue ordering in match snapshots,
+chat system markers and journal sequence order, and attack-hit monster
+alignment. A normative `accept` vector must pass its schema and all semantic
+invariants for its category. A normative `reject` vector must be rejected by
+its schema, except for the exact allowlist in `catalog.json` under
 `schema_validation.semantic_only_rejects`: currently the three `lobby_snapshot`
 rejects `reject: ready player not seated`,
 `reject: player_ids not ascending` and

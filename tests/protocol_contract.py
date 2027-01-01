@@ -239,7 +239,7 @@ def _canonical_position_key(position: Any) -> str | None:
 
 
 def check_semantic_board_cells_sorted_by_position(payload: Any) -> str | None:
-    """Return an error when board cells are not in canonical position order."""
+    """Return an error when board cells repeat or misorder position keys."""
     if not isinstance(payload, dict):
         return "match snapshot is not an object"
     table = payload.get("table")
@@ -255,6 +255,8 @@ def check_semantic_board_cells_sorted_by_position(payload: Any) -> str | None:
         if key is None:
             return f"board cell {index} position has no canonical key"
         keys.append(key)
+    if len(set(keys)) != len(keys):
+        return f"board cells repeat a canonical position key: {keys!r}"
     if keys != sorted(keys):
         return f"board cells are not sorted by canonical position key: {keys!r}"
     return None

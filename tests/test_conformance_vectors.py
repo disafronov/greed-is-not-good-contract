@@ -293,6 +293,18 @@ def test_match_snapshot_semantic_rules_cover_documented_ordering():
     unsorted_cells = copy.deepcopy(match)
     unsorted_cells["table"]["board"]["cells"].reverse()
     assert cells_rule(unsorted_cells) is not None
+    repeated_position = modify(
+        match,
+        ["table", "board", "cells"],
+        [
+            copy.deepcopy(match["table"]["board"]["cells"][0]),
+            {
+                "position": {"area": "cell", "row": 0, "column": 0},
+                "occupants": ["G"],
+            },
+        ],
+    )
+    assert cells_rule(repeated_position) is not None
 
     non_empty_rule = protocol_contract.SEMANTIC_RULES["board_cells_non_empty"]
     assert non_empty_rule(match) is None
