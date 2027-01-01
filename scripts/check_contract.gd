@@ -12,6 +12,66 @@ const NETWORK_PATHS := preload("res://addons/contract/godot/network_paths.gd")
 var _failures: Array[String] = []
 
 
+class ProbeLobbyContract:
+	extends "res://addons/contract/godot/lobby_contract.gd"
+
+	var events: Array[String] = []
+
+	func _handle_request_join(peer_id: int, player_name: String, _protocol_version: int) -> void:
+		events.append("join:%d:%s" % [peer_id, player_name])
+
+	func _handle_request_lobby_ready(
+		peer_id: int, is_ready: bool, config_revision: int, lobby_cycle: int
+	) -> void:
+		events.append(
+			"ready:%d:%s:%d:%d" % [peer_id, is_ready, config_revision, lobby_cycle]
+		)
+
+	func _handle_request_setting(
+		peer_id: int, option: String, value: Variant, lobby_cycle: int
+	) -> void:
+		events.append("setting:%d:%s:%s:%d" % [peer_id, option, str(value), lobby_cycle])
+
+	func _handle_request_finish_match(peer_id: int, match_id: int) -> void:
+		events.append("finish:%d:%d" % [peer_id, match_id])
+
+	func _handle_request_abort_match(peer_id: int, match_id: int) -> void:
+		events.append("abort:%d:%d" % [peer_id, match_id])
+
+	func _handle_request_chat(peer_id: int, text: String) -> void:
+		events.append("chat:%d:%s" % [peer_id, text])
+
+	func _handle_apply_lobby_snapshot(snapshot: Dictionary) -> void:
+		events.append("snapshot:%s" % str(snapshot.get("revision", 0)))
+
+	func _handle_apply_chat(entries: Array) -> void:
+		events.append("entries:%d" % entries.size())
+
+	func _handle_reject_join(code: String, reason: String) -> void:
+		events.append("rejected:%s:%s" % [code, reason])
+
+
+class ProbeMatchContract:
+	extends "res://addons/contract/godot/match_session_contract.gd"
+
+	var events: Array[String] = []
+
+	func _handle_submit_command(peer_id: int, command: Variant) -> void:
+		var kind := ""
+		if command is Dictionary:
+			kind = str(Dictionary(command).get("kind", ""))
+		events.append("submit:%d:%s" % [peer_id, kind])
+
+	func _handle_apply_snapshot(snapshot: Dictionary) -> void:
+		events.append("snapshot:%s" % str(snapshot.get("match_id", 0)))
+
+	func _handle_end_match() -> void:
+		events.append("end")
+
+	func _handle_command_result(result: Dictionary) -> void:
+		events.append("result:%s" % str(result.get("request_id", 0)))
+
+
 func _initialize() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
 	if not parsed is Dictionary:
@@ -20,6 +80,7 @@ func _initialize() -> void:
 		return
 	var catalog: Dictionary = _normalize_integers(parsed)
 	_check_contract_scripts(catalog)
+	_check_rpc_hooks()
 	var lobby: Node = LOBBY_CONTRACT.new()
 	var match_session: Node = MATCH_CONTRACT.new()
 	lobby.free()
@@ -84,6 +145,47 @@ func _check_contract_scripts(catalog: Dictionary) -> void:
 		_canonical_json(network_paths),
 		"NetworkPaths constants"
 	)
+
+
+func _check_rpc_hooks() -> void:
+	var lobby: ProbeLobbyContract = ProbeLobbyContract.new()
+	lobby.request_join("A")
+	lobby.request_lobby_ready(true, 3, 2)
+	lobby.request_setting("difficulty", 8, 2)
+	lobby.request_finish_match(5)
+	lobby.request_abort_match(5)
+	lobby.request_chat("hi")
+	lobby.apply_lobby_snapshot({"revision": 7})
+	lobby.apply_chat([{"text": "hi"}])
+	lobby.reject_join("lobby_full", "full")
+	_expect_equal(
+		lobby.events,
+		[
+			"join:0:A",
+			"ready:0:true:3:2",
+			"setting:0:difficulty:8:2",
+			"finish:0:5",
+			"abort:0:5",
+			"chat:0:hi",
+			"snapshot:7",
+			"entries:1",
+			"rejected:lobby_full:full",
+		],
+		"LobbyContract RPC hooks"
+	)
+	lobby.free()
+
+	var match_session: ProbeMatchContract = ProbeMatchContract.new()
+	match_session.submit_command({"kind": "stay"})
+	match_session.apply_snapshot({"match_id": 5})
+	match_session.end_match()
+	match_session.command_result({"request_id": 2})
+	_expect_equal(
+		match_session.events,
+		["submit:0:stay", "snapshot:5", "end", "result:2"],
+		"MatchSessionContract RPC hooks"
+	)
+	match_session.free()
 
 
 func _expect_equal(actual: Variant, expected: Variant, label: String) -> void:
