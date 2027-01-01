@@ -150,6 +150,34 @@ def load_schemas(schema_dir: Path) -> tuple[dict[str, Any], Registry, dict[str, 
     return schemas, Registry().with_resources(registry_resources), resources
 
 
+def validate_schema_document(
+    name: str,
+    schema: Any,
+    resources: dict[str, Resource],
+    registry: Registry | None = None,
+) -> tuple[int, list[str]]:
+    """Validate one schema document and resolve its references."""
+    errors: list[str] = []
+    checked_refs = 0
+    try:
+        Draft202012Validator.check_schema(schema)
+    except Exception as exc:  # noqa: BLE001 - report the schema failure
+        errors.append(f"schema {name}: invalid draft 2020-12 schema: {exc}")
+        return checked_refs, errors
+    if registry is None:
+        registry = Registry().with_resources(
+            [(SCHEMA_BASE_URI + resource_name, resource) for resource_name, resource in resources.items()]
+        )
+    resolver = registry.resolver_with_root(resources[name])
+    for ref in collect_refs(schema):
+        checked_refs += 1
+        try:
+            resolver.lookup(ref)
+        except Exception as exc:  # noqa: BLE001 - report unresolved ref
+            errors.append(f"schema {name}: unresolved $ref {ref!r}: {exc}")
+    return checked_refs, errors
+
+
 def validate_schema_documents(
     schemas: dict[str, Any], resources: dict[str, Resource], errors: list[str]
 ) -> int:
@@ -159,18 +187,11 @@ def validate_schema_documents(
         [(SCHEMA_BASE_URI + name, resource) for name, resource in resources.items()]
     )
     for name, schema in schemas.items():
-        try:
-            Draft202012Validator.check_schema(schema)
-        except Exception as exc:  # noqa: BLE001 - report the schema failure
-            errors.append(f"schema {name}: invalid draft 2020-12 schema: {exc}")
-            continue
-        resolver = registry.resolver_with_root(resources[name])
-        for ref in collect_refs(schema):
-            checked_refs += 1
-            try:
-                resolver.lookup(ref)
-            except Exception as exc:  # noqa: BLE001 - report unresolved ref
-                errors.append(f"schema {name}: unresolved $ref {ref!r}: {exc}")
+        document_refs, document_errors = validate_schema_document(
+            name, schema, resources, registry
+        )
+        checked_refs += document_refs
+        errors.extend(document_errors)
     return checked_refs
 
 
@@ -225,6 +246,100 @@ def validate_allowlist(
     return allowlist
 
 
+def build_validators(
+    root_schemas: dict[str, str],
+    schemas: dict[str, Any],
+    registry: Registry,
+    errors: list[str],
+) -> dict[str, Draft202012Validator]:
+    """Build category validators from the documented root schema mapping."""
+    validators: dict[str, Draft202012Validator] = {}
+    for category, schema_name in root_schemas.items():
+        if schema_name not in schemas:
+            errors.append(f"catalog.json: missing schema file {schema_name}")
+            continue
+        validators[category] = Draft202012Validator(
+            schemas[schema_name], registry=registry
+        )
+    return validators
+
+
+def evaluate_vector(
+    index: int,
+    vector: Any,
+    bases: dict[str, Any],
+    validators: dict[str, Draft202012Validator],
+    allowlist: dict[tuple[str, str], str],
+) -> tuple[list[str], tuple[str, str] | None]:
+    """Validate one vector and return its errors and matched allowlist key."""
+    errors: list[str] = []
+    if not isinstance(vector, dict):
+        errors.append(f"vectors.json[{index}]: vector is not an object")
+        return errors, None
+    category = vector.get("category")
+    name = vector.get("name")
+    normative = vector.get("normative")
+    if not isinstance(category, str):
+        errors.append(f"vectors.json[{index}]: missing string category")
+        return errors, None
+    if category not in validators:
+        errors.append(f"vectors.json[{index}]: unknown category {category!r}")
+        return errors, None
+    if not isinstance(name, str):
+        errors.append(f"vectors.json[{index}]: missing string name")
+        return errors, None
+    if normative not in ("accept", "reject"):
+        errors.append(f"vectors.json[{index}]: invalid normative {normative!r}")
+        return errors, None
+    validator = validators[category]
+    try:
+        payload = materialize_vector(bases, vector)
+    except ValueError as exc:
+        errors.append(f"vector {category}/{name}: {exc}")
+        return errors, None
+    try:
+        schema_errors = list(validator.iter_errors(payload))
+    except Exception as exc:  # noqa: BLE001 - report broken schema validation
+        errors.append(
+            f"vector {category}/{name}: schema validation failed: {exc}"
+        )
+        return errors, None
+    schema_accepts = not schema_errors
+    if normative == "accept":
+        if not schema_accepts:
+            message = schema_errors[0].message if schema_errors else "unknown error"
+            errors.append(
+                f"vector {category}/{name}: normative accept rejected by schema: "
+                f"{message}"
+            )
+        return errors, None
+    # A normative reject must be rejected structurally unless it is named in
+    # the exact semantic-only allowlist; the named rule must still reject it.
+    key = (category, name)
+    if schema_accepts:
+        if key not in allowlist:
+            errors.append(
+                f"vector {category}/{name}: normative reject accepted by schema "
+                "and absent from schema_validation.semantic_only_rejects"
+            )
+            return errors, None
+        rule_name = allowlist[key]
+        semantic_error = SEMANTIC_RULES[rule_name](payload)
+        if semantic_error is None:
+            errors.append(
+                f"vector {category}/{name}: semantic rule {rule_name} "
+                "accepted a normative reject"
+            )
+        return errors, key
+    if key in allowlist:
+        errors.append(
+            f"vector {category}/{name}: allowlisted semantic-only reject "
+            "is already rejected by its schema"
+        )
+        return errors, key
+    return errors, None
+
+
 def validate_vectors(
     root: Path,
     root_schemas: dict[str, str],
@@ -242,84 +357,28 @@ def validate_vectors(
         errors.append("vectors.json: missing bases object or vectors array")
         return 0, 0, 0
 
-    validators: dict[str, Draft202012Validator] = {}
-    for category, schema_name in root_schemas.items():
-        if schema_name not in schemas:
-            errors.append(f"catalog.json: missing schema file {schema_name}")
-            continue
-        validators[category] = Draft202012Validator(
-            schemas[schema_name], registry=registry
-        )
+    validators = build_validators(root_schemas, schemas, registry, errors)
 
     accept_count = 0
     reject_count = 0
     seen_allowlist: set[tuple[str, str]] = set()
     for index, vector in enumerate(vectors):
-        if not isinstance(vector, dict):
-            errors.append(f"vectors.json[{index}]: vector is not an object")
-            continue
-        category = vector.get("category")
-        name = vector.get("name")
-        normative = vector.get("normative")
-        if not isinstance(category, str):
-            errors.append(f"vectors.json[{index}]: missing string category")
-            continue
-        if category not in root_schemas:
-            errors.append(
-                f"vectors.json[{index}]: unknown category {category!r}"
-            )
-            continue
-        if not isinstance(name, str):
-            errors.append(f"vectors.json[{index}]: missing string name")
-            continue
-        if normative not in ("accept", "reject"):
-            errors.append(
-                f"vectors.json[{index}]: invalid normative {normative!r}"
-            )
-            continue
-        validator = validators.get(category)
-        if validator is None:
-            continue
-        try:
-            payload = materialize_vector(bases, vector)
-        except ValueError as exc:
-            errors.append(f"vector {category}/{name}: {exc}")
-            continue
-        schema_accepts = not list(validator.iter_errors(payload))
-        if normative == "accept":
-            accept_count += 1
-            if not schema_accepts:
-                schema_errors = list(validator.iter_errors(payload))
-                message = schema_errors[0].message if schema_errors else "unknown error"
-                errors.append(
-                    f"vector {category}/{name}: normative accept rejected by schema: "
-                    f"{message}"
-                )
-            continue
-        reject_count += 1
-        key = (category, name)
-        if schema_accepts:
-            if key not in allowlist:
-                errors.append(
-                    f"vector {category}/{name}: normative reject accepted by schema "
-                    "and absent from schema_validation.semantic_only_rejects"
-                )
-                continue
-            rule_name = allowlist[key]
-            semantic_error = SEMANTIC_RULES[rule_name](payload)
-            if semantic_error is None:
-                errors.append(
-                    f"vector {category}/{name}: semantic rule {rule_name} "
-                    "accepted a normative reject"
-                )
-            else:
-                seen_allowlist.add(key)
-        elif key in allowlist:
-            seen_allowlist.add(key)
-            errors.append(
-                f"vector {category}/{name}: allowlisted semantic-only reject "
-                "is already rejected by its schema"
-            )
+        vector_errors, matched_key = evaluate_vector(
+            index, vector, bases, validators, allowlist
+        )
+        errors.extend(vector_errors)
+        if matched_key is not None:
+            seen_allowlist.add(matched_key)
+        if isinstance(vector, dict):
+            normative = vector.get("normative")
+            if vector.get("category") in root_schemas and normative in (
+                "accept",
+                "reject",
+            ):
+                if normative == "accept":
+                    accept_count += 1
+                else:
+                    reject_count += 1
     for category, name in sorted(set(allowlist) - seen_allowlist):
         errors.append(
             f"allowlist entry {category}/{name}: no matching normative reject "

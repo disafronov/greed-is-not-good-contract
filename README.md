@@ -25,20 +25,22 @@ The distributed game does not need access to GitHub.
 ## Checks
 
 Use uv and Godot 4.7.2. uv selects Python from `.python-version`. The
-same check runs locally and in CI:
+same pytest suite runs locally and in CI:
 
 ```sh
-uv run --locked ./scripts/check.sh
+uv run --locked pytest
 ```
 
-The Python tools are a non-packaged uv project. Commit `uv.lock` with any
-dependency change. Godot consumers only use the contract files.
+`scripts/check.sh` is a thin compatibility wrapper around the same
+invocation. The Python tools are a non-packaged uv project. Commit `uv.lock`
+with any dependency change. Godot consumers only use the contract files.
 
 The schema checker uses a local reference registry and verifies the schemas,
 catalog metadata, enums, fields, commands and rejection codes against each
 other. The binding checker verifies RPC declarations, annotations, node paths,
-handler hooks and consumer independence. The standalone Godot check imports the
-addon in an isolated scratch Godot project, verifies the contract script
-constants against the catalog and dispatches every RPC endpoint to its hook.
-Consumer integration tests exercise the actual RPC endpoints and rejection
-behavior.
+handler hooks and consumer independence. Python orchestrates the standalone
+Godot probe in an isolated temporary project: it checks the contract script
+constants, signals, method signatures and RPC hook dispatch against the
+catalog. See [docs/testing.md](docs/testing.md) for the coverage map.
+Consumer integration tests remain in the consumer repositories and exercise
+the actual RPC endpoints, authorization, gameplay and network behavior.
