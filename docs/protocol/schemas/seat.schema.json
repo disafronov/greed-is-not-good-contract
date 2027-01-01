@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good match seat",
+  "description": "One seated participant in a per-recipient match snapshot. A disconnected seat remains in the seats list while the match is active and appears in the waiting peer list.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["peer_id", "color", "player_name"],
+  "properties": {
+    "peer_id": {"type": "integer", "minimum": 1},
+    "color": {"$ref": "common.schema.json#/$defs/color"},
+    "player_name": {"type": "string", "minLength": 1, "maxLength": 24}
+  }
+}

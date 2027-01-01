@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good match settings snapshot",
+  "description": "Public match configuration in a lobby snapshot. Authoritative validation and normalization stay on the server; the wire shape carries only these five fields.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "difficulty_sides",
+    "fragile_t",
+    "victory_artifact_target",
+    "level_threat_counts"
+  ],
+  "properties": {
+    "schema_version": {"const": 3},
+    "difficulty_sides": {
+      "type": "integer",
+      "enum": [4, 6, 8, 10, 12, 20]
+    },
+    "fragile_t": {"type": "boolean"},
+    "victory_artifact_target": {"type": "integer", "minimum": -1},
+    "level_threat_counts": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "enum": [
+            "worm",
+            "abomination",
+            "straight_fissure",
+            "diagonal_fissure",
+            "instability_point"
+          ]
+        },
+        "additionalProperties": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

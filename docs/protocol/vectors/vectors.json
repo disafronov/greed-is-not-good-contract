@@ -1,0 +1,540 @@
+{
+  "description": "Machine-readable conformance vectors for docs/protocol.md. Each vector materializes as base + RFC 7386 JSON Merge Patch (or its own payload). normative is the required conforming behaviour; current records the audited c07e1c6d behaviour where it still lags the normative contract (the gap is enforced by the follow-up strict-validation task). For command_request, current accept means the server passed envelope validation (code is not invalid_command) and current_code pins the observed result code in the controlled fixture.",
+  "bases": {
+    "settings_default": {
+      "schema_version": 3,
+      "difficulty_sides": 6,
+      "fragile_t": false,
+      "victory_artifact_target": -1,
+      "level_threat_counts": {}
+    },
+    "settings_threats": {
+      "schema_version": 3,
+      "difficulty_sides": 12,
+      "fragile_t": true,
+      "victory_artifact_target": 3,
+      "level_threat_counts": {
+        "1": {"worm": 2, "abomination": 1},
+        "2": {"straight_fissure": 1, "diagonal_fissure": 0, "instability_point": 1}
+      }
+    },
+    "lobby_basic": {
+      "schema_version": 3,
+      "revision": 7,
+      "config_revision": 3,
+      "lobby_cycle": 2,
+      "player_ids": [10, 20, 30, 40],
+      "ready_player_ids": [20],
+      "player_names": {"10": "Red", "20": "Green", "30": "Blue", "40": "Yellow"},
+      "match_config": {
+        "schema_version": 3,
+        "difficulty_sides": 6,
+        "fragile_t": false,
+        "victory_artifact_target": -1,
+        "level_threat_counts": {}
+      },
+      "locked_options": []
+    },
+    "match_play": {
+      "schema_version": 3,
+      "table": {
+        "board": {
+          "cells": [
+            {
+              "position": {"area": "cell", "row": 0, "column": 0},
+              "occupants": ["R"],
+              "tile": {
+                "kind": "start",
+                "rotation": 0,
+                "is_armed": true,
+                "is_pit": false,
+                "has_key": false,
+                "monster": "",
+                "crumbling_variant": false
+              }
+            },
+            {
+              "position": {"area": "line", "side": "north", "index": 0},
+              "occupants": ["G"]
+            }
+          ]
+        },
+        "prisoners": [
+          {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
+          {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": {"area": "line", "side": "north", "index": 0}},
+          {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
+          {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+        ],
+        "level": {
+          "number": 1,
+          "gold_cap": 6,
+          "initial_gold_cap": 6,
+          "deck": {
+            "draw_count": 5,
+            "discard_pile": [
+              {"kind": "key", "rotation": 0, "is_armed": true, "is_pit": false, "has_key": true, "monster": "", "crumbling_variant": true}
+            ],
+            "initial_counts": {"t": 26, "cross": 10, "straight": 8, "key": 6, "gate": 4}
+          }
+        },
+        "turn": {
+          "round_queue": {"players": ["R", "G", "B", "Y"], "order": ["R", "G", "B", "Y"], "cursor": 0},
+          "round_number": 1
+        },
+        "gold": 0,
+        "artifacts": 0
+      },
+      "match_id": 1,
+      "state_revision": 0,
+      "local_color": "R",
+      "control": {
+        "phase": 2,
+        "active_color": "R",
+        "roll_owner": "",
+        "roll_reason": -1,
+        "roll_monster": "",
+        "roll_color": "",
+        "can_end_turn": true,
+        "can_stay": true,
+        "can_resist_greed": false,
+        "can_extra_move": false,
+        "victory_threshold": 3,
+        "initial_stress_limit": 24,
+        "recovery_can_give": false,
+        "recovery_give_targets": [],
+        "setup_index": 0,
+        "remaining_exits": [],
+        "targets": [{"position": {"area": "cell", "row": 0, "column": 1}}],
+        "key_offers": {},
+        "claim_key_color": "",
+        "key_pickup_decision": "",
+        "attack_hits": [],
+        "attack_hit_monsters": [],
+        "attack_monster": "",
+        "moved_this_turn": false,
+        "recovery_order": [],
+        "recovery_round": 1,
+        "recovery_heal": {},
+        "recovery_develop": {},
+        "recovery_active_color": "",
+        "victory": false,
+        "defeat_reason": "",
+        "revision": 3,
+        "result_verdict": "",
+        "result_summary": "",
+        "available_actions": [
+          {"kind": "move", "arguments": {"position": {"area": "cell", "row": 0, "column": 1}}},
+          {"kind": "stay", "arguments": {}, "note": "stay in place"},
+          {"kind": "end_turn", "arguments": {}, "note": "end the turn"}
+        ],
+        "pending_tile_rotations": []
+      },
+      "seats": [
+        {"peer_id": 10, "color": "R", "player_name": "Red"},
+        {"peer_id": 20, "color": "G", "player_name": "Green"},
+        {"peer_id": 30, "color": "B", "player_name": "Blue"},
+        {"peer_id": 40, "color": "Y", "player_name": "Yellow"}
+      ],
+      "waiting": []
+    },
+    "chat_entry": {
+      "sequence": 4,
+      "timestamp": 1710000000,
+      "author": "Anna",
+      "text": "hello",
+      "system": false,
+      "color": "R"
+    },
+    "chat_journal": [
+      {"sequence": 1, "timestamp": 1710000000, "author": "Anna", "text": "hello", "system": false, "color": "R"},
+      {"sequence": 2, "timestamp": 1710000001, "author": "Система", "text": "Match started", "system": true, "color": ""}
+    ],
+    "result_accepted": {
+      "match_id": 5,
+      "authoritative_match_id": 5,
+      "request_id": 1,
+      "kind": "stay",
+      "accepted": true,
+      "code": "accepted",
+      "state_revision": 10
+    },
+    "result_rejected": {
+      "match_id": 5,
+      "authoritative_match_id": 5,
+      "request_id": 2,
+      "kind": "move",
+      "accepted": false,
+      "code": "engine_rejected",
+      "state_revision": 10
+    },
+    "command_move": {
+      "match_id": 1,
+      "state_revision": 0,
+      "request_id": 101,
+      "kind": "move",
+      "position": {"area": "cell", "row": 0, "column": 1}
+    },
+    "command_stay": {
+      "match_id": 1,
+      "state_revision": 0,
+      "request_id": 102,
+      "kind": "stay"
+    }
+  },
+  "vectors": [
+    {"category": "lobby_snapshot", "name": "positive: basic lobby snapshot", "base": "lobby_basic", "normative": "accept", "current": "accept"},
+    {
+      "category": "lobby_snapshot",
+      "name": "positive: non-default settings and two players",
+      "base": "lobby_basic",
+      "patch": {
+        "player_ids": [2, 10],
+        "ready_player_ids": [2],
+        "player_names": {"2": "Two", "10": "Ten", "20": null, "30": null, "40": null},
+        "match_config": {
+          "difficulty_sides": 12,
+          "fragile_t": true,
+          "victory_artifact_target": 3,
+          "level_threat_counts": {"1": {"worm": 2}, "2": {"abomination": 1, "straight_fissure": 1}}
+        },
+        "locked_options": ["fragile_t"]
+      },
+      "normative": "accept",
+      "current": "accept"
+    },
+    {"category": "lobby_snapshot", "name": "reject: missing schema_version", "base": "lobby_basic", "patch": {"schema_version": null}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: legacy schema_version 2", "base": "lobby_basic", "patch": {"schema_version": 2}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: fractional schema_version", "base": "lobby_basic", "patch": {"schema_version": 3.5}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: missing required field", "base": "lobby_basic", "patch": {"lobby_cycle": null}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: unknown top-level field", "base": "lobby_basic", "patch": {"player_tokens": {"10": "secret"}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: settings missing schema_version", "base": "lobby_basic", "patch": {"match_config": {"schema_version": null}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: settings legacy field", "base": "lobby_basic", "patch": {"match_config": {"mod_enabled": true}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: unsupported difficulty", "base": "lobby_basic", "patch": {"match_config": {"difficulty_sides": 3}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: non-boolean fragile_t", "base": "lobby_basic", "patch": {"match_config": {"fragile_t": 1}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: negative victory target", "base": "lobby_basic", "patch": {"match_config": {"victory_artifact_target": -2}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: level zero threat count key", "base": "lobby_basic", "patch": {"match_config": {"level_threat_counts": {"0": {}}}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: unknown threat kind", "base": "lobby_basic", "patch": {"match_config": {"level_threat_counts": {"1": {"gremlin": 1}}}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: negative threat count", "base": "lobby_basic", "patch": {"match_config": {"level_threat_counts": {"1": {"worm": -1}}}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: non-object threat counts", "base": "lobby_basic", "patch": {"match_config": {"level_threat_counts": {"1": "bad"}}}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: non-canonical level key 01", "base": "lobby_basic", "patch": {"match_config": {"level_threat_counts": {"01": {"worm": 1}}}}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: revision wrong type", "base": "lobby_basic", "patch": {"revision": "7"}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: player_ids not array", "base": "lobby_basic", "patch": {"player_ids": "bad"}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: duplicate player id", "base": "lobby_basic", "patch": {"player_ids": [10, 10]}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: more than four players", "base": "lobby_basic", "patch": {"player_ids": [10, 20, 30, 40, 50]}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: ready player not seated", "base": "lobby_basic", "patch": {"ready_player_ids": [99]}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: player_names wrong type", "base": "lobby_basic", "patch": {"player_names": "bad"}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: empty player name", "base": "lobby_basic", "patch": {"player_names": {"10": ""}}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: player name too long", "base": "lobby_basic", "patch": {"player_names": {"10": "1234567890123456789012345"}}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: locked option unknown", "base": "lobby_basic", "patch": {"locked_options": ["mod_enabled"]}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: locked_options not array", "base": "lobby_basic", "patch": {"locked_options": "fragile_t"}, "normative": "reject", "current": "accept"},
+
+    {"category": "match_settings", "name": "positive: default settings", "base": "settings_default", "normative": "accept", "current": "accept"},
+    {"category": "match_settings", "name": "positive: configured threats", "base": "settings_threats", "normative": "accept", "current": "accept"},
+    {"category": "match_settings", "name": "reject: missing version", "base": "settings_default", "patch": {"schema_version": null}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: wrong version", "base": "settings_default", "patch": {"schema_version": 2}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: unknown field", "base": "settings_default", "patch": {"mod_enabled": true}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: unsupported difficulty", "base": "settings_default", "patch": {"difficulty_sides": 3}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: non-boolean fragile_t", "base": "settings_default", "patch": {"fragile_t": 1}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: negative victory target", "base": "settings_default", "patch": {"victory_artifact_target": -2}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: unknown threat kind", "base": "settings_default", "patch": {"level_threat_counts": {"1": {"gremlin": 1}}}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: negative threat count", "base": "settings_default", "patch": {"level_threat_counts": {"1": {"worm": -1}}}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: non-canonical level key", "base": "settings_default", "patch": {"level_threat_counts": {"01": {"worm": 1}}}, "normative": "reject", "current": "accept"},
+
+    {"category": "match_snapshot", "name": "positive: play snapshot", "base": "match_play", "normative": "accept", "current": "accept"},
+    {
+      "category": "match_snapshot",
+      "name": "positive: setup snapshot with pending tile and actions",
+      "base": "match_play",
+      "patch": {
+        "control": {
+          "phase": 1,
+          "active_color": "R",
+          "can_end_turn": false,
+          "can_stay": false,
+          "remaining_exits": ["east", "south"],
+          "targets": [
+            {"position": {"area": "cell", "row": 0, "column": 1}, "exit": "east", "rotations": [0, 1, 2, 3], "rotation": 0}
+          ],
+          "available_actions": [
+            {
+              "kind": "place_setup_tile",
+              "arguments": {"position": {"area": "cell", "row": 0, "column": 1}, "exit": "east", "rotation": 0},
+              "rotation_options": [0, 1, 2, 3]
+            }
+          ],
+          "pending_tile_rotations": [0, 1, 2, 3],
+          "pending_tile": {
+            "kind": "t",
+            "rotation": 0,
+            "is_armed": false,
+            "is_pit": false,
+            "has_key": false,
+            "monster": "",
+            "crumbling_variant": false
+          }
+        }
+      },
+      "normative": "accept",
+      "current": "accept"
+    },
+    {
+      "category": "match_snapshot",
+      "name": "positive: pending roll snapshot",
+      "base": "match_play",
+      "patch": {
+        "local_color": "G",
+        "control": {
+          "phase": 11,
+          "active_color": "G",
+          "roll_owner": "G",
+          "roll_reason": 1,
+          "roll_monster": "worm",
+          "roll_color": "G",
+          "attack_hits": ["G"],
+          "attack_hit_monsters": ["worm"],
+          "attack_monster": "worm",
+          "targets": [],
+          "available_actions": [
+            {"kind": "reroll_die", "arguments": {"index": 0}, "note": "reroll costs one stress"},
+            {"kind": "confirm_roll", "arguments": {}}
+          ],
+          "pending_tile_rotations": [],
+          "pending_roll": {
+            "spec": {
+              "actor": "G",
+              "dice_count": 1,
+              "sides": 6,
+              "reason": 1,
+              "context": {"monster": "worm"},
+              "reroll_policy": 0
+            },
+            "dice": [{"raw": 3, "sides": 6, "rerolled": false, "effective": 3}],
+            "sum": 3,
+            "resolved": true,
+            "confirmed": false,
+            "can_reroll": true
+          }
+        }
+      },
+      "normative": "accept",
+      "current": "accept"
+    },
+    {"category": "match_snapshot", "name": "reject: missing schema_version", "base": "match_play", "patch": {"schema_version": null}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: legacy schema_version 2", "base": "match_play", "patch": {"schema_version": 2}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: fractional schema_version", "base": "match_play", "patch": {"schema_version": 3.5}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: missing table", "base": "match_play", "patch": {"table": null}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: missing control", "base": "match_play", "patch": {"control": null}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: missing seats", "base": "match_play", "patch": {"seats": null}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: missing waiting", "base": "match_play", "patch": {"waiting": null}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: unknown top-level field", "base": "match_play", "patch": {"player_tokens": {"10": "secret"}}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: invalid local color", "base": "match_play", "patch": {"local_color": "X"}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: match_id zero", "base": "match_play", "patch": {"match_id": 0}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: negative state_revision", "base": "match_play", "patch": {"state_revision": -1}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: negative gold", "base": "match_play", "patch": {"table": {"gold": -1}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: table missing level", "base": "match_play", "patch": {"table": {"level": null}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: hidden RNG in table", "base": "match_play", "patch": {"table": {"rng_state": 42}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: hidden draw pile in deck", "base": "match_play", "patch": {"table": {"level": {"deck": {"draw_pile": []}}}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: negative draw_count", "base": "match_play", "patch": {"table": {"level": {"deck": {"draw_count": -1}}}}, "normative": "reject", "current": "accept"},
+    {
+      "category": "match_snapshot",
+      "name": "reject: unknown fragment kind in board",
+      "base": "match_play",
+      "patch": {
+        "table": {
+          "board": {
+            "cells": [
+              {
+                "position": {"area": "cell", "row": 0, "column": 0},
+                "occupants": ["R"],
+                "tile": {"kind": "gremlin", "rotation": 0, "is_armed": false, "is_pit": false, "has_key": false, "monster": "", "crumbling_variant": false}
+              }
+            ]
+          }
+        }
+      },
+      "normative": "reject",
+      "current": "accept"
+    },
+    {
+      "category": "match_snapshot",
+      "name": "reject: fragment rotation out of range",
+      "base": "match_play",
+      "patch": {
+        "table": {
+          "board": {
+            "cells": [
+              {
+                "position": {"area": "cell", "row": 0, "column": 0},
+                "occupants": ["R"],
+                "tile": {"kind": "start", "rotation": 4, "is_armed": true, "is_pit": false, "has_key": false, "monster": "", "crumbling_variant": false}
+              }
+            ]
+          }
+        }
+      },
+      "normative": "reject",
+      "current": "accept"
+    },
+    {
+      "category": "match_snapshot",
+      "name": "reject: board position out of range",
+      "base": "match_play",
+      "patch": {
+        "table": {
+          "board": {
+            "cells": [
+              {"position": {"area": "cell", "row": 6, "column": 0}, "occupants": ["R"]}
+            ]
+          }
+        }
+      },
+      "normative": "reject",
+      "current": "accept"
+    },
+    {
+      "category": "match_snapshot",
+      "name": "reject: prisoner stress negative",
+      "base": "match_play",
+      "patch": {
+        "table": {
+          "prisoners": [
+            {"color": "B", "stress": -1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
+            {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
+            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
+            {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+          ]
+        }
+      },
+      "normative": "reject",
+      "current": "accept"
+    },
+    {
+      "category": "match_snapshot",
+      "name": "reject: prisoner fall_line is a cell",
+      "base": "match_play",
+      "patch": {
+        "table": {
+          "prisoners": [
+            {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
+            {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": {"area": "cell", "row": 0, "column": 0}},
+            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
+            {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+          ]
+        }
+      },
+      "normative": "reject",
+      "current": "accept"
+    },
+    {
+      "category": "match_snapshot",
+      "name": "reject: three prisoners",
+      "base": "match_play",
+      "patch": {
+        "table": {
+          "prisoners": [
+            {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
+            {"color": "G", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
+            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+          ]
+        }
+      },
+      "normative": "reject",
+      "current": "accept"
+    },
+    {"category": "match_snapshot", "name": "reject: cursor out of range", "base": "match_play", "patch": {"table": {"turn": {"round_queue": {"cursor": 5}}}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: round number zero", "base": "match_play", "patch": {"table": {"turn": {"round_number": 0}}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: control phase out of range", "base": "match_play", "patch": {"control": {"phase": 15}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: control phase wrong type", "base": "match_play", "patch": {"control": {"phase": "PLAY"}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: control missing field", "base": "match_play", "patch": {"control": {"victory": null}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: control leaks event queue", "base": "match_play", "patch": {"control": {"event_queue": {"events": []}}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: roll reason out of range", "base": "match_play", "patch": {"control": {"roll_reason": 8}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: unknown defeat reason", "base": "match_play", "patch": {"control": {"defeat_reason": "no_legal_move"}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: target rotation out of range", "base": "match_play", "patch": {"control": {"targets": [{"position": {"area": "cell", "row": 0, "column": 1}, "rotations": [0, 4]}]}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: unknown action kind", "base": "match_play", "patch": {"control": {"available_actions": [{"kind": "not_a_command", "arguments": {}}]}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: action missing arguments", "base": "match_play", "patch": {"control": {"available_actions": [{"kind": "stay"}]}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: action target color invalid", "base": "match_play", "patch": {"control": {"available_actions": [{"kind": "give_recovery_cube", "arguments": {"type": "heal", "target": "X"}}]}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: pending tile kind invalid", "base": "match_play", "patch": {"control": {"pending_tile": {"kind": "gremlin", "rotation": 0, "is_armed": false, "is_pit": false, "has_key": false, "monster": "", "crumbling_variant": false}}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: pending roll reason out of range", "base": "match_play", "patch": {"control": {"pending_roll": {"spec": {"actor": "G", "dice_count": 1, "sides": 6, "reason": 8, "context": {}, "reroll_policy": 0}, "dice": [{"raw": 1, "sides": 6, "rerolled": false, "effective": 1}], "sum": 1, "resolved": true, "confirmed": false, "can_reroll": true}}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: pending roll sides unsupported", "base": "match_play", "patch": {"control": {"pending_roll": {"spec": {"actor": "G", "dice_count": 1, "sides": 5, "reason": 1, "context": {}, "reroll_policy": 0}, "dice": [{"raw": 1, "sides": 5, "rerolled": false, "effective": 1}], "sum": 1, "resolved": true, "confirmed": false, "can_reroll": true}}}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: three seats", "base": "match_play", "patch": {"seats": [{"peer_id": 10, "color": "R", "player_name": "Red"}, {"peer_id": 20, "color": "G", "player_name": "Green"}, {"peer_id": 30, "color": "B", "player_name": "Blue"}]}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: seat invalid color", "base": "match_play", "patch": {"seats": [{"peer_id": 10, "color": "X", "player_name": "Red"}, {"peer_id": 20, "color": "G", "player_name": "Green"}, {"peer_id": 30, "color": "B", "player_name": "Blue"}, {"peer_id": 40, "color": "Y", "player_name": "Yellow"}]}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: waiting non-integer", "base": "match_play", "patch": {"waiting": ["10"]}, "normative": "reject", "current": "accept"},
+    {"category": "match_snapshot", "name": "reject: duplicate waiting peer", "base": "match_play", "patch": {"waiting": [20, 20]}, "normative": "reject", "current": "accept"},
+
+    {"category": "chat_entry", "name": "positive: player entry", "base": "chat_entry", "normative": "accept", "current": "accept"},
+    {"category": "chat_entry", "name": "positive: system entry", "base": "chat_entry", "patch": {"author": "Система", "text": "Match started", "system": true, "color": ""}, "normative": "accept", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: missing color", "base": "chat_entry", "patch": {"color": null}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: sequence zero", "base": "chat_entry", "patch": {"sequence": 0}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: negative timestamp", "base": "chat_entry", "patch": {"timestamp": -1}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: empty author", "base": "chat_entry", "patch": {"author": ""}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: author too long", "base": "chat_entry", "patch": {"author": "1234567890123456789012345"}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: empty text", "base": "chat_entry", "patch": {"text": ""}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: system not boolean", "base": "chat_entry", "patch": {"system": "no"}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: unknown color", "base": "chat_entry", "patch": {"color": "X"}, "normative": "reject", "current": "accept"},
+    {"category": "chat_entry", "name": "reject: unknown field", "base": "chat_entry", "patch": {"message_id": 1}, "normative": "reject", "current": "accept"},
+    {"category": "chat_journal", "name": "positive: journal with two entries", "base": "chat_journal", "normative": "accept", "current": "accept"},
+    {"category": "chat_journal", "name": "reject: journal not array", "payload": {"entries": []}, "normative": "reject", "current": "accept"},
+    {"category": "chat_journal", "name": "reject: too many entries", "payload": [{"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}, {"sequence": 1, "timestamp": 1710000000, "author": "A", "text": "x", "system": false, "color": ""}], "normative": "reject", "current": "accept"},
+
+    {"category": "command_result", "name": "positive: accepted", "base": "result_accepted", "normative": "accept", "current": "accept"},
+    {"category": "command_result", "name": "positive: engine rejected", "base": "result_rejected", "normative": "accept", "current": "accept"},
+    {"category": "command_result", "name": "positive: stale revision rejection", "base": "result_rejected", "patch": {"request_id": 3, "kind": "stay", "code": "stale_revision", "state_revision": 7}, "normative": "accept", "current": "accept"},
+    {"category": "command_result", "name": "reject: missing accepted", "base": "result_accepted", "patch": {"accepted": null}, "normative": "reject", "current": "reject"},
+    {"category": "command_result", "name": "reject: missing code", "base": "result_accepted", "patch": {"code": null}, "normative": "reject", "current": "reject"},
+    {"category": "command_result", "name": "reject: empty code", "base": "result_accepted", "patch": {"code": ""}, "normative": "reject", "current": "reject"},
+    {"category": "command_result", "name": "reject: unknown code", "base": "result_accepted", "patch": {"code": "future_code"}, "normative": "reject", "current": "accept"},
+    {"category": "command_result", "name": "reject: unknown extra field", "base": "result_accepted", "patch": {"note": "extra"}, "normative": "reject", "current": "accept"},
+    {"category": "command_result", "name": "reject: accepted contradicts code", "base": "result_accepted", "patch": {"accepted": false}, "normative": "reject", "current": "accept"},
+    {"category": "command_result", "name": "reject: request_id zero", "base": "result_accepted", "patch": {"request_id": 0}, "normative": "reject", "current": "accept"},
+    {"category": "command_result", "name": "reject: negative state_revision", "base": "result_accepted", "patch": {"state_revision": -1}, "normative": "reject", "current": "accept"},
+    {"category": "command_result", "name": "reject: wrong accepted type", "base": "result_accepted", "patch": {"accepted": "yes"}, "normative": "reject", "current": "reject"},
+    {"category": "command_result", "name": "reject: wrong match_id type", "base": "result_accepted", "patch": {"match_id": "5"}, "normative": "reject", "current": "reject"},
+    {"category": "command_result", "name": "reject: wrong kind type", "base": "result_accepted", "patch": {"kind": 5}, "normative": "reject", "current": "reject"},
+    {"category": "command_result", "name": "reject: missing authoritative match id", "base": "result_accepted", "patch": {"authoritative_match_id": null}, "normative": "reject", "current": "reject"},
+    {"category": "command_result", "name": "reject: fractional request_id", "base": "result_accepted", "patch": {"request_id": 1.5}, "normative": "reject", "current": "reject"},
+
+    {"category": "command_request", "name": "positive: move", "payload": {"match_id": 1, "state_revision": 0, "request_id": 1, "kind": "move", "position": {"area": "cell", "row": 0, "column": 1}}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: stay", "payload": {"match_id": 1, "state_revision": 0, "request_id": 2, "kind": "stay"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: replace_fragment", "payload": {"match_id": 1, "state_revision": 0, "request_id": 3, "kind": "replace_fragment", "position": {"area": "cell", "row": 0, "column": 1}}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: extra_move", "payload": {"match_id": 1, "state_revision": 0, "request_id": 4, "kind": "extra_move"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: end_turn", "payload": {"match_id": 1, "state_revision": 0, "request_id": 5, "kind": "end_turn"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: place_turn_tile", "payload": {"match_id": 1, "state_revision": 0, "request_id": 6, "kind": "place_turn_tile", "exit": "east", "rotation": 0}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: place_start", "payload": {"match_id": 1, "state_revision": 0, "request_id": 7, "kind": "place_start", "position": {"area": "cell", "row": 0, "column": 1}, "rotation": 0}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: place_setup_tile", "payload": {"match_id": 1, "state_revision": 0, "request_id": 8, "kind": "place_setup_tile", "exit": "east", "rotation": 0}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: choose_fall_line", "payload": {"match_id": 1, "state_revision": 0, "request_id": 9, "kind": "choose_fall_line", "position": {"area": "line", "side": "north", "index": 0}}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: choose_fall_landing", "payload": {"match_id": 1, "state_revision": 0, "request_id": 10, "kind": "choose_fall_landing", "position": {"area": "cell", "row": 0, "column": 1}}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: scramble", "payload": {"match_id": 1, "state_revision": 0, "request_id": 11, "kind": "scramble", "position": {"area": "cell", "row": 0, "column": 1}}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: place_fall_tile", "payload": {"match_id": 1, "state_revision": 0, "request_id": 12, "kind": "place_fall_tile", "position": {"area": "cell", "row": 0, "column": 1}, "rotation": 0}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: claim_key", "payload": {"match_id": 1, "state_revision": 0, "request_id": 13, "kind": "claim_key"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: decline_key", "payload": {"match_id": 1, "state_revision": 0, "request_id": 14, "kind": "decline_key"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: pass_key", "payload": {"match_id": 1, "state_revision": 0, "request_id": 15, "kind": "pass_key", "recipient": "G"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: resist_greed", "payload": {"match_id": 1, "state_revision": 0, "request_id": 16, "kind": "resist_greed"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: confirm_roll", "payload": {"match_id": 1, "state_revision": 0, "request_id": 17, "kind": "confirm_roll"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: reroll_die", "payload": {"match_id": 1, "state_revision": 0, "request_id": 18, "kind": "reroll_die", "index": 0}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: give_recovery_cube", "payload": {"match_id": 1, "state_revision": 0, "request_id": 19, "kind": "give_recovery_cube", "type": "heal", "target": "G"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "positive: roll_recovery_cube", "payload": {"match_id": 1, "state_revision": 0, "request_id": 20, "kind": "roll_recovery_cube", "type": "heal"}, "normative": "accept", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: missing match_id", "base": "command_move", "patch": {"match_id": null, "request_id": 201}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: missing state_revision", "base": "command_move", "patch": {"state_revision": null, "request_id": 202}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: missing request_id", "base": "command_move", "patch": {"request_id": null}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: request_id zero", "base": "command_move", "patch": {"request_id": 0}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: negative request_id", "base": "command_move", "patch": {"request_id": -1}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: request_id string", "base": "command_move", "patch": {"request_id": "203"}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: match_id string", "base": "command_move", "patch": {"request_id": 203, "match_id": "1"}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: fractional state_revision", "base": "command_move", "patch": {"request_id": 204, "state_revision": 0.5}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: missing kind", "base": "command_move", "patch": {"request_id": 205, "kind": null}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: unsupported kind", "base": "command_move", "patch": {"request_id": 206, "kind": "unknown"}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: non-string kind", "base": "command_move", "patch": {"request_id": 207, "kind": 7}, "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: request not object", "payload": "stay", "normative": "reject", "current": "reject", "current_code": "invalid_command"},
+    {"category": "command_request", "name": "reject: underscore internal field", "base": "command_move", "patch": {"request_id": 208, "_auto": true}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: unknown extra field", "base": "command_move", "patch": {"request_id": 209, "extra": 1}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: non-boolean charge", "base": "command_move", "patch": {"request_id": 210, "charge": "yes"}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: position out of range", "base": "command_move", "patch": {"request_id": 211, "position": {"area": "cell", "row": 6, "column": 1}}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: unknown pass_key recipient", "base": "command_move", "patch": {"request_id": 212, "kind": "pass_key", "position": null, "recipient": "X"}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: negative reroll index", "base": "command_move", "patch": {"request_id": 213, "kind": "reroll_die", "position": null, "index": -1}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: extra argument on stay", "base": "command_stay", "patch": {"request_id": 214, "charge": true}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "reject: choose_fall_line with cell position", "base": "command_move", "patch": {"request_id": 215, "kind": "choose_fall_line"}, "normative": "reject", "current": "accept", "current_code": "engine_rejected"},
+    {"category": "command_request", "name": "valid request: stale match", "base": "command_move", "patch": {"request_id": 216, "match_id": 2}, "normative": "accept", "current": "accept", "current_code": "stale_match"},
+    {"category": "command_request", "name": "valid request: stale revision", "base": "command_move", "patch": {"request_id": 217, "state_revision": 1}, "normative": "accept", "current": "accept", "current_code": "stale_revision"},
+    {"category": "command_request", "name": "valid request: unseated sender", "base": "command_stay", "patch": {"request_id": 218}, "peer_id": 99, "normative": "accept", "current": "accept", "current_code": "not_seated"}
+  ]
+}

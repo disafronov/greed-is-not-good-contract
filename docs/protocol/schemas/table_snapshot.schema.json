@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good open table snapshot",
+  "description": "Public table projection (GameState.to_open_snapshot mapped through MatchTableProjection). It never contains RNG state, the ordered draw pile, reserved reserves or engine events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["board", "prisoners", "level", "turn", "gold", "artifacts"],
+  "properties": {
+    "board": {"$ref": "#/$defs/board"},
+    "prisoners": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/prisoner"}
+    },
+    "level": {"$ref": "#/$defs/level"},
+    "turn": {"$ref": "#/$defs/turn"},
+    "gold": {"type": "integer", "minimum": 0},
+    "artifacts": {"type": "integer", "minimum": 0}
+  },
+  "$defs": {
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cells"],
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/cell"}
+        }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "occupants"],
+      "properties": {
+        "position": {"$ref": "common.schema.json#/$defs/position"},
+        "occupants": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 4,
+          "items": {"$ref": "common.schema.json#/$defs/color"}
+        },
+        "tile": {"$ref": "common.schema.json#/$defs/fragment"},
+        "treasures": {"type": "integer", "minimum": 1}
+      }
+    },
+    "prisoner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "color",
+        "stress",
+        "stress_limit",
+        "has_key",
+        "candle_lit",
+        "fall_line"
+      ],
+      "properties": {
+        "color": {"$ref": "common.schema.json#/$defs/color"},
+        "stress": {"type": "integer", "minimum": 0},
+        "stress_limit": {"type": "integer", "minimum": 0},
+        "has_key": {"type": "boolean"},
+        "candle_lit": {"type": "boolean"},
+        "fall_line": {
+          "oneOf": [
+            {"type": "null"},
+            {"$ref": "common.schema.json#/$defs/linePosition"}
+          ]
+        }
+      }
+    },
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "gold_cap", "initial_gold_cap", "deck"],
+      "properties": {
+        "number": {"type": "integer", "minimum": 1},
+        "gold_cap": {"type": "integer", "minimum": 0},
+        "initial_gold_cap": {"type": "integer", "minimum": 0},
+        "deck": {"$ref": "#/$defs/deck"}
+      }
+    },
+    "deck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["draw_count", "discard_pile", "initial_counts"],
+      "properties": {
+        "draw_count": {"type": "integer", "minimum": 0},
+        "discard_pile": {
+          "type": "array",
+          "items": {"$ref": "common.schema.json#/$defs/fragment"}
+        },
+        "initial_counts": {
+          "type": "object",
+          "propertyNames": {"$ref": "common.schema.json#/$defs/fragmentKind"},
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round_queue", "round_number"],
+      "properties": {
+        "round_queue": {"$ref": "#/$defs/round_queue"},
+        "round_number": {"type": "integer", "minimum": 1}
+      }
+    },
+    "round_queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["players", "order", "cursor"],
+      "properties": {
+        "players": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {"$ref": "common.schema.json#/$defs/color"}
+        },
+        "order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {"$ref": "common.schema.json#/$defs/color"}
+        },
+        "cursor": {"type": "integer", "minimum": 0, "maximum": 4}
+      }
+    }
+  }
+}

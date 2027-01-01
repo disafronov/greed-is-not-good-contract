@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good match control projection",
+  "description": "Recipient-filtered public control projection published inside every match snapshot. pending_tile and pending_roll are present only for the recipient that owns the decision and are omitted otherwise (never null). The projection never contains raw engine queues, continuations or triggers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "phase",
+    "active_color",
+    "roll_owner",
+    "roll_reason",
+    "roll_monster",
+    "roll_color",
+    "can_end_turn",
+    "can_stay",
+    "can_resist_greed",
+    "can_extra_move",
+    "victory_threshold",
+    "initial_stress_limit",
+    "recovery_can_give",
+    "recovery_give_targets",
+    "setup_index",
+    "remaining_exits",
+    "targets",
+    "key_offers",
+    "claim_key_color",
+    "key_pickup_decision",
+    "attack_hits",
+    "attack_hit_monsters",
+    "attack_monster",
+    "moved_this_turn",
+    "recovery_order",
+    "recovery_round",
+    "recovery_heal",
+    "recovery_develop",
+    "recovery_active_color",
+    "victory",
+    "defeat_reason",
+    "revision",
+    "result_verdict",
+    "result_summary",
+    "available_actions",
+    "pending_tile_rotations"
+  ],
+  "properties": {
+    "phase": {"$ref": "common.schema.json#/$defs/controlPhase"},
+    "active_color": {"$ref": "common.schema.json#/$defs/optionalColor"},
+    "roll_owner": {"$ref": "common.schema.json#/$defs/optionalColor"},
+    "roll_reason": {"$ref": "common.schema.json#/$defs/rollReasonOrNone"},
+    "roll_monster": {"$ref": "common.schema.json#/$defs/monster"},
+    "roll_color": {"$ref": "common.schema.json#/$defs/optionalColor"},
+    "can_end_turn": {"type": "boolean"},
+    "can_stay": {"type": "boolean"},
+    "can_resist_greed": {"type": "boolean"},
+    "can_extra_move": {"type": "boolean"},
+    "victory_threshold": {"type": "integer", "minimum": 0},
+    "initial_stress_limit": {"type": "integer", "minimum": 0},
+    "recovery_can_give": {"type": "boolean"},
+    "recovery_give_targets": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 4,
+      "items": {"$ref": "common.schema.json#/$defs/color"}
+    },
+    "setup_index": {"type": "integer", "minimum": 0},
+    "remaining_exits": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 4,
+      "items": {"$ref": "common.schema.json#/$defs/direction"}
+    },
+    "targets": {
+      "type": "array",
+      "items": {"$ref": "common.schema.json#/$defs/target"}
+    },
+    "key_offers": {
+      "type": "object",
+      "maxProperties": 4,
+      "propertyNames": {"$ref": "common.schema.json#/$defs/color"},
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "maxItems": 4,
+        "items": {"$ref": "common.schema.json#/$defs/color"}
+      }
+    },
+    "claim_key_color": {"$ref": "common.schema.json#/$defs/optionalColor"},
+    "key_pickup_decision": {"$ref": "common.schema.json#/$defs/optionalColor"},
+    "attack_hits": {
+      "type": "array",
+      "items": {"$ref": "common.schema.json#/$defs/color"}
+    },
+    "attack_hit_monsters": {
+      "type": "array",
+      "items": {"$ref": "common.schema.json#/$defs/monster"}
+    },
+    "attack_monster": {"$ref": "common.schema.json#/$defs/monster"},
+    "moved_this_turn": {"type": "boolean"},
+    "recovery_order": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 4,
+      "items": {"$ref": "common.schema.json#/$defs/color"}
+    },
+    "recovery_round": {"type": "integer", "minimum": 1},
+    "recovery_heal": {
+      "type": "object",
+      "maxProperties": 4,
+      "propertyNames": {"$ref": "common.schema.json#/$defs/color"},
+      "additionalProperties": {"type": "integer", "minimum": 1}
+    },
+    "recovery_develop": {
+      "type": "object",
+      "maxProperties": 4,
+      "propertyNames": {"$ref": "common.schema.json#/$defs/color"},
+      "additionalProperties": {"type": "integer", "minimum": 1}
+    },
+    "recovery_active_color": {"$ref": "common.schema.json#/$defs/optionalColor"},
+    "victory": {"type": "boolean"},
+    "defeat_reason": {"$ref": "common.schema.json#/$defs/defeatReason"},
+    "revision": {"type": "integer", "minimum": 0},
+    "result_verdict": {"type": "string"},
+    "result_summary": {"type": "string"},
+    "available_actions": {
+      "type": "array",
+      "items": {"$ref": "common.schema.json#/$defs/availableAction"}
+    },
+    "pending_tile_rotations": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 4,
+      "items": {"type": "integer", "minimum": 0, "maximum": 3}
+    },
+    "pending_tile": {"$ref": "common.schema.json#/$defs/fragment"},
+    "pending_roll": {"$ref": "#/$defs/pendingRoll"}
+  },
+  "$defs": {
+    "pendingRoll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spec", "dice", "sum", "resolved", "confirmed", "can_reroll"],
+      "properties": {
+        "spec": {"$ref": "#/$defs/rollSpec"},
+        "dice": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/die"}
+        },
+        "sum": {"type": "integer", "minimum": 0},
+        "resolved": {"type": "boolean"},
+        "confirmed": {"type": "boolean"},
+        "can_reroll": {"type": "boolean"}
+      }
+    },
+    "rollSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor", "dice_count", "sides", "reason", "context", "reroll_policy"],
+      "properties": {
+        "actor": {"$ref": "common.schema.json#/$defs/color"},
+        "dice_count": {"type": "integer", "minimum": 1},
+        "sides": {"type": "integer", "enum": [4, 6, 8, 10, 12, 20]},
+        "reason": {"$ref": "common.schema.json#/$defs/rollReason"},
+        "context": {"$ref": "#/$defs/rollContext"},
+        "reroll_policy": {"$ref": "common.schema.json#/$defs/rerollPolicy"}
+      }
+    },
+    "rollContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "monster": {"$ref": "common.schema.json#/$defs/monster"},
+        "end_turn": {"type": "boolean"},
+        "position": {"$ref": "common.schema.json#/$defs/position"},
+        "type": {"$ref": "common.schema.json#/$defs/cubeType"}
+      }
+    },
+    "die": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw", "sides", "rerolled", "effective"],
+      "properties": {
+        "raw": {"type": "integer", "minimum": 0},
+        "sides": {"type": "integer", "enum": [4, 6, 8, 10, 12, 20]},
+        "rerolled": {"type": "boolean"},
+        "effective": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

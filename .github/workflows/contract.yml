@@ -1,0 +1,20 @@
+name: Contract
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Schema and Godot binding
+    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-latest' }}
+    container:
+      image: ghcr.io/disafronov/godot-ci:1.0.1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the standalone contract
+        run: uv run --no-project --with-requirements requirements.txt ./scripts/check.sh

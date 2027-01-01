@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good chat entry",
+  "description": "One server-owned entry of the single chat journal shared by lobby, match, results and rematch. system entries use author \"Система\" and an empty color; a player entry has color \"\" in the lobby and the author's seat color during an active match.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sequence", "timestamp", "author", "text", "system", "color"],
+  "properties": {
+    "sequence": {"type": "integer", "minimum": 1},
+    "timestamp": {"type": "integer", "minimum": 0},
+    "author": {"type": "string", "minLength": 1, "maxLength": 24},
+    "text": {"type": "string", "minLength": 1, "maxLength": 500},
+    "system": {"type": "boolean"},
+    "color": {
+      "type": "string",
+      "enum": ["", "R", "G", "B", "Y"]
+    }
+  }
+}

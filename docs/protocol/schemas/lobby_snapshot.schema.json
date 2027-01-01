@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good lobby snapshot",
+  "description": "Authoritative lobby photograph published to connected peers over apply_lobby_snapshot. player_names is keyed by decimal peer id; the Godot binding carries those dictionary keys as int. player_ids and ready_player_ids are sorted ascending and unique.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "revision",
+    "config_revision",
+    "lobby_cycle",
+    "player_ids",
+    "ready_player_ids",
+    "player_names",
+    "match_config",
+    "locked_options"
+  ],
+  "properties": {
+    "schema_version": {"const": 3},
+    "revision": {"type": "integer", "minimum": 0},
+    "config_revision": {"type": "integer", "minimum": 0},
+    "lobby_cycle": {"type": "integer", "minimum": 0},
+    "player_ids": {
+      "type": "array",
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "integer", "minimum": 1}
+    },
+    "ready_player_ids": {
+      "type": "array",
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "integer", "minimum": 1}
+    },
+    "player_names": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 24
+      }
+    },
+    "match_config": {"$ref": "match_settings.schema.json"},
+    "locked_options": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["difficulty", "fragile_t", "level_threat_counts"]
+      }
+    }
+  }
+}

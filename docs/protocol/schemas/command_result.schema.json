@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good command result",
+  "description": "Authoritative acknowledgement of one command request sent over MatchSession.command_result. match_id echoes the requested identity; authoritative_match_id names the live match or 0; state_revision is disclosed only to a confirmed seated sender on the active match and is 0 otherwise; accepted and code agree (accepted true only with code \"accepted\").",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "match_id",
+    "authoritative_match_id",
+    "request_id",
+    "kind",
+    "accepted",
+    "code",
+    "state_revision"
+  ],
+  "properties": {
+    "match_id": {"type": "integer", "minimum": 0},
+    "authoritative_match_id": {"type": "integer", "minimum": 0},
+    "request_id": {"type": "integer", "minimum": 1},
+    "kind": {"type": "string"},
+    "accepted": {"type": "boolean"},
+    "code": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "no_active_match",
+        "match_paused",
+        "not_seated",
+        "stale_match",
+        "stale_revision",
+        "invalid_command",
+        "engine_rejected"
+      ]
+    },
+    "state_revision": {"type": "integer", "minimum": 0}
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"accepted": {"const": true}},
+        "required": ["accepted"]
+      },
+      "then": {
+        "properties": {
+          "code": {"const": "accepted"},
+          "kind": {"$ref": "common.schema.json#/$defs/commandKind"}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"accepted": {"const": false}},
+        "required": ["accepted"]
+      },
+      "then": {
+        "properties": {
+          "code": {"not": {"const": "accepted"}}
+        }
+      }
+    }
+  ]
+}
