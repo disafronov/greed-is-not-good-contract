@@ -16,6 +16,12 @@ jobs:
     runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-latest' }}
     container:
       image: ghcr.io/disafronov/godot-ci:1.0.1
+    env:
+      # The container runs as a different user than the runner that checked out
+      # the workspace; keep Git usable for pre-commit without system changes.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v7
       - name: Read the Python version
