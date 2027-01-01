@@ -26,9 +26,9 @@ jobs:
         with:
           enable-cache: true
           cache-suffix: ${{ steps.python_version.outputs.version }}
-      - name: Sync and check the standalone contract
+      - name: Sync and run the contract regression tests
         env:
           UV_PYTHON: ${{ steps.python_version.outputs.version }}
         run: |
           uv sync --locked
-          uv run --locked ./scripts/check.sh
+          uv run --locked pytest
