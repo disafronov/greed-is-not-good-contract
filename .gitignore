@@ -1,0 +1,5 @@
+# Local uv virtual environment and Python test artifacts
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

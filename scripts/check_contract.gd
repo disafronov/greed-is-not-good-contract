@@ -1,15 +1,25 @@
 extends SceneTree
 
-## Standalone contract check run in an isolated scratch Godot project. Verifies
-## the staged Godot contract scripts against the machine-readable catalog
-## mounted under `res://addons/contract`.
+## Standalone Godot contract probe executed in an isolated scratch project by
+## the Python pytest suite. It imports the staged Godot contract scripts,
+## checks their constants against the machine-readable catalog under
+## `res://addons/contract`, dispatches every RPC endpoint to its hook and
+## forwards the arguments verbatim. When `CONTRACT_CHECK_REPORT` is set, it
+## writes the per-check results and observed script surface as JSON for
+## parameterized Python assertions. The observations expose the documented
+## contract signals and runtime method signatures independently of the catalog
+## so Python tests can still catch a catalog and script that were changed
+## together in the wrong way.
 
 const CATALOG_PATH := "res://addons/contract/docs/protocol/vectors/catalog.json"
 const LOBBY_CONTRACT := preload("res://addons/contract/godot/lobby_contract.gd")
 const MATCH_CONTRACT := preload("res://addons/contract/godot/match_session_contract.gd")
 const NETWORK_PATHS := preload("res://addons/contract/godot/network_paths.gd")
+const REPORT_ENV := "CONTRACT_CHECK_REPORT"
 
+var _checks: Array[Dictionary] = []
 var _failures: Array[String] = []
+var _observations: Dictionary = {}
 
 
 class ProbeLobbyContract:
@@ -17,8 +27,8 @@ class ProbeLobbyContract:
 
 	var events: Array[String] = []
 
-	func _handle_request_join(peer_id: int, player_name: String, _protocol_version: int) -> void:
-		events.append("join:%d:%s" % [peer_id, player_name])
+	func _handle_request_join(peer_id: int, player_name: String, protocol_version: int) -> void:
+		events.append("join:%d:%s:%d" % [peer_id, player_name, protocol_version])
 
 	func _handle_request_lobby_ready(
 		peer_id: int, is_ready: bool, config_revision: int, lobby_cycle: int
@@ -42,10 +52,15 @@ class ProbeLobbyContract:
 		events.append("chat:%d:%s" % [peer_id, text])
 
 	func _handle_apply_lobby_snapshot(snapshot: Dictionary) -> void:
-		events.append("snapshot:%s" % str(snapshot.get("revision", 0)))
+		events.append(
+			"snapshot:%s:%s" % [str(snapshot.get("revision", 0)), str(snapshot.get("lobby_cycle", 0))]
+		)
 
 	func _handle_apply_chat(entries: Array) -> void:
-		events.append("entries:%d" % entries.size())
+		var first := ""
+		if not entries.is_empty() and entries[0] is Dictionary:
+			first = str(Dictionary(entries[0]).get("text", ""))
+		events.append("entries:%d:%s" % [entries.size(), first])
 
 	func _handle_reject_join(code: String, reason: String) -> void:
 		events.append("rejected:%s:%s" % [code, reason])
@@ -58,150 +73,271 @@ class ProbeMatchContract:
 
 	func _handle_submit_command(peer_id: int, command: Variant) -> void:
 		var kind := ""
+		var request_id := 0
 		if command is Dictionary:
 			kind = str(Dictionary(command).get("kind", ""))
-		events.append("submit:%d:%s" % [peer_id, kind])
+			request_id = int(Dictionary(command).get("request_id", 0))
+		events.append("submit:%d:%s:%d" % [peer_id, kind, request_id])
 
 	func _handle_apply_snapshot(snapshot: Dictionary) -> void:
-		events.append("snapshot:%s" % str(snapshot.get("match_id", 0)))
+		events.append(
+			"snapshot:%s:%s" % [str(snapshot.get("match_id", 0)), str(snapshot.get("state_revision", 0))]
+		)
 
 	func _handle_end_match() -> void:
 		events.append("end")
 
 	func _handle_command_result(result: Dictionary) -> void:
-		events.append("result:%s" % str(result.get("request_id", 0)))
+		events.append(
+			"result:%s:%s" % [str(result.get("request_id", 0)), str(result.get("code", ""))]
+		)
 
 
 func _initialize() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
 	if not parsed is Dictionary:
-		_failures.append("failed to parse %s" % CATALOG_PATH)
+		_record_failure("catalog:parse", "failed to parse %s" % CATALOG_PATH)
 		_finish()
 		return
 	var catalog: Dictionary = _normalize_integers(parsed)
-	_check_contract_scripts(catalog)
+	_observe_contract_surface(catalog)
+	_check_contract_constants(catalog)
 	_check_rpc_hooks()
-	var lobby: Node = LOBBY_CONTRACT.new()
-	var match_session: Node = MATCH_CONTRACT.new()
-	lobby.free()
-	match_session.free()
 	_finish()
 
 
-func _check_contract_scripts(catalog: Dictionary) -> void:
+func _observe_contract_surface(catalog: Dictionary) -> void:
+	var lobby_methods: Array = []
+	var match_methods: Array = []
+	for raw: Variant in catalog.get("rpcs", []):
+		var rpc := _dictionary(raw)
+		var method := str(rpc.get("method", ""))
+		if method.is_empty():
+			continue
+		if str(rpc.get("contract", "")).ends_with("lobby_contract.gd"):
+			lobby_methods.append(method)
+		elif str(rpc.get("contract", "")).ends_with("match_session_contract.gd"):
+			match_methods.append(method)
+	_observations = {
+		"signals": {
+			"LobbyContract": _script_signals(LOBBY_CONTRACT),
+			"MatchSessionContract": _script_signals(MATCH_CONTRACT),
+		},
+		"methods": {
+			"LobbyContract": _script_methods(LOBBY_CONTRACT, lobby_methods),
+			"MatchSessionContract": _script_methods(MATCH_CONTRACT, match_methods),
+		},
+	}
+
+
+func _script_signals(script: Script) -> Dictionary:
+	var result: Dictionary = {}
+	for raw: Variant in script.get_script_signal_list():
+		var signal_info := _dictionary(raw)
+		var name := str(signal_info.get("name", ""))
+		if name.is_empty():
+			continue
+		result[name] = {"args": _argument_types(signal_info.get("args", []))}
+	return result
+
+
+func _script_methods(script: Script, names: Array) -> Dictionary:
+	var methods: Dictionary = {}
+	for raw: Variant in script.get_script_method_list():
+		var method_info := _dictionary(raw)
+		var name := str(method_info.get("name", ""))
+		if name in names:
+			methods[name] = {
+				"args": _argument_types(method_info.get("args", [])),
+				"default_args": method_info.get("default_args", []),
+				"return_type": _type_name(
+					int(_dictionary(method_info.get("return", {})).get("type", 0)), true
+				),
+			}
+	for name: Variant in names:
+		if not methods.has(str(name)):
+			methods[str(name)] = {"found": false}
+	return methods
+
+
+func _argument_types(raw_args: Variant) -> Array:
+	var result: Array = []
+	if not raw_args is Array:
+		return result
+	for raw_arg: Variant in raw_args:
+		var argument := _dictionary(raw_arg)
+		result.append(
+			{
+				"name": str(argument.get("name", "")),
+				"type": _type_name(int(argument.get("type", 0))),
+			}
+		)
+	return result
+
+
+## Map a Godot Variant.Type id to a readable GDScript type name. Type 0 means
+## Variant in an argument position and void in a return position.
+func _type_name(type_id: int, for_return: bool = false) -> String:
+	if type_id == 0:
+		return "void" if for_return else "Variant"
+	return type_string(type_id)
+
+
+func _check_contract_constants(catalog: Dictionary) -> void:
 	var protocol: Dictionary = _dictionary(catalog.get("protocol"))
 	var schema_version := int(protocol.get("schema_version", -1))
-	_expect_equal(
+	_record(
+		"constant:LobbyContract.SCHEMA_VERSION",
 		int(LOBBY_CONTRACT.SCHEMA_VERSION),
-		schema_version,
-		"LobbyContract.SCHEMA_VERSION"
+		schema_version
 	)
-	_expect_equal(
+	_record(
+		"constant:MatchSessionContract.SCHEMA_VERSION",
 		int(MATCH_CONTRACT.SCHEMA_VERSION),
-		schema_version,
-		"MatchSessionContract.SCHEMA_VERSION"
+		schema_version
 	)
 
 	var transport: Dictionary = _dictionary(catalog.get("transport"))
-	_expect_equal(
+	_record(
+		"constant:LobbyContract.SYSTEM_AUTHOR",
 		str(LOBBY_CONTRACT.SYSTEM_AUTHOR),
-		str(transport.get("system_author", "")),
-		"LobbyContract.SYSTEM_AUTHOR"
+		str(transport.get("system_author", ""))
 	)
 
 	var enums: Dictionary = _dictionary(catalog.get("enums"))
-	_expect_equal(
+	_record(
+		"constant:LobbyContract.DIFFICULTY_SIDES",
 		_ints(LOBBY_CONTRACT.DIFFICULTY_SIDES),
-		_ints(enums.get("difficulty_sides", [])),
-		"LobbyContract.DIFFICULTY_SIDES"
+		_ints(enums.get("difficulty_sides", []))
 	)
 
 	var fields: Dictionary = _dictionary(catalog.get("fields"))
-	_expect_sorted_strings(
-		LOBBY_CONTRACT.SNAPSHOT_FIELDS,
-		fields.get("lobby_snapshot", []),
-		"LobbyContract.SNAPSHOT_FIELDS"
+	_record(
+		"constant:LobbyContract.SNAPSHOT_FIELDS",
+		_sorted_strings(LOBBY_CONTRACT.SNAPSHOT_FIELDS),
+		_sorted_strings(fields.get("lobby_snapshot", []))
 	)
-	_expect_sorted_strings(
-		LOBBY_CONTRACT.CHAT_ENTRY_FIELDS,
-		fields.get("chat_entry", []),
-		"LobbyContract.CHAT_ENTRY_FIELDS"
+	_record(
+		"constant:LobbyContract.CHAT_ENTRY_FIELDS",
+		_sorted_strings(LOBBY_CONTRACT.CHAT_ENTRY_FIELDS),
+		_sorted_strings(fields.get("chat_entry", []))
 	)
-	_expect_sorted_strings(
-		MATCH_CONTRACT.SNAPSHOT_FIELDS,
-		fields.get("match_snapshot", []),
-		"MatchSessionContract.SNAPSHOT_FIELDS"
+	_record(
+		"constant:MatchSessionContract.SNAPSHOT_FIELDS",
+		_sorted_strings(MATCH_CONTRACT.SNAPSHOT_FIELDS),
+		_sorted_strings(fields.get("match_snapshot", []))
 	)
-	_expect_sorted_strings(
-		MATCH_CONTRACT.SEAT_FIELDS,
-		fields.get("seat", []),
-		"MatchSessionContract.SEAT_FIELDS"
+	_record(
+		"constant:MatchSessionContract.SEAT_FIELDS",
+		_sorted_strings(MATCH_CONTRACT.SEAT_FIELDS),
+		_sorted_strings(fields.get("seat", []))
 	)
 
 	var network_paths: Dictionary = _dictionary(catalog.get("network_paths"))
 	var constants: Dictionary = NETWORK_PATHS.new().get_script().get_script_constant_map()
-	_expect_equal(
+	_record(
+		"constant:NetworkPaths",
 		_canonical_json(constants),
-		_canonical_json(network_paths),
-		"NetworkPaths constants"
+		_canonical_json(network_paths)
 	)
 
 
 func _check_rpc_hooks() -> void:
 	var lobby: ProbeLobbyContract = ProbeLobbyContract.new()
+	lobby.events.clear()
 	lobby.request_join("A")
-	lobby.request_lobby_ready(true, 3, 2)
+	_record_hook("request_join", lobby.events, ["join:0:A:-1"])
+	lobby.events.clear()
+	lobby.request_join("A", 3)
+	_record_hook("request_join:explicit_version", lobby.events, ["join:0:A:3"])
+	lobby.events.clear()
+	lobby.request_lobby_ready(true, 7, 2)
+	_record_hook("request_lobby_ready", lobby.events, ["ready:0:true:7:2"])
+	lobby.events.clear()
 	lobby.request_setting("difficulty", 8, 2)
+	_record_hook("request_setting", lobby.events, ["setting:0:difficulty:8:2"])
+	lobby.events.clear()
 	lobby.request_finish_match(5)
-	lobby.request_abort_match(5)
+	_record_hook("request_finish_match", lobby.events, ["finish:0:5"])
+	lobby.events.clear()
+	lobby.request_abort_match(6)
+	_record_hook("request_abort_match", lobby.events, ["abort:0:6"])
+	lobby.events.clear()
 	lobby.request_chat("hi")
-	lobby.apply_lobby_snapshot({"revision": 7})
-	lobby.apply_chat([{"text": "hi"}])
+	_record_hook("request_chat", lobby.events, ["chat:0:hi"])
+	lobby.events.clear()
+	lobby.apply_lobby_snapshot({"revision": 7, "lobby_cycle": 4})
+	_record_hook("apply_lobby_snapshot", lobby.events, ["snapshot:7:4"])
+	lobby.events.clear()
+	lobby.apply_chat([{"text": "one"}, {"text": "two"}])
+	_record_hook("apply_chat", lobby.events, ["entries:2:one"])
+	lobby.events.clear()
 	lobby.reject_join("lobby_full", "full")
-	_expect_equal(
-		lobby.events,
-		[
-			"join:0:A",
-			"ready:0:true:3:2",
-			"setting:0:difficulty:8:2",
-			"finish:0:5",
-			"abort:0:5",
-			"chat:0:hi",
-			"snapshot:7",
-			"entries:1",
-			"rejected:lobby_full:full",
-		],
-		"LobbyContract RPC hooks"
-	)
+	_record_hook("reject_join", lobby.events, ["rejected:lobby_full:full"])
 	lobby.free()
 
 	var match_session: ProbeMatchContract = ProbeMatchContract.new()
-	match_session.submit_command({"kind": "stay"})
-	match_session.apply_snapshot({"match_id": 5})
+	match_session.events.clear()
+	match_session.submit_command({"kind": "stay", "request_id": 7})
+	_record_hook("submit_command", match_session.events, ["submit:0:stay:7"])
+	match_session.events.clear()
+	match_session.apply_snapshot({"match_id": 5, "state_revision": 4})
+	_record_hook("apply_snapshot", match_session.events, ["snapshot:5:4"])
+	match_session.events.clear()
 	match_session.end_match()
-	match_session.command_result({"request_id": 2})
-	_expect_equal(
-		match_session.events,
-		["submit:0:stay", "snapshot:5", "end", "result:2"],
-		"MatchSessionContract RPC hooks"
-	)
+	_record_hook("end_match", match_session.events, ["end"])
+	match_session.events.clear()
+	match_session.command_result({"request_id": 2, "code": "accepted"})
+	_record_hook("command_result", match_session.events, ["result:2:accepted"])
 	match_session.free()
 
 
-func _expect_equal(actual: Variant, expected: Variant, label: String) -> void:
-	if actual != expected:
-		_failures.append("%s: %s does not match %s" % [label, str(actual), str(expected)])
+## Record one named comparison. Values are deep-copied so later probe calls
+## cannot mutate an earlier check's actual/expected snapshot.
+func _record(name: String, actual: Variant, expected: Variant) -> void:
+	var ok: bool = actual == expected
+	var check := {
+		"name": name,
+		"ok": ok,
+		"actual": _copy_value(actual),
+		"expected": _copy_value(expected),
+	}
+	if not ok:
+		var message := "%s: %s does not match %s" % [name, str(actual), str(expected)]
+		check["message"] = message
+		_failures.append(message)
+	_checks.append(check)
 
 
-func _expect_sorted_strings(actual: Variant, expected: Variant, label: String) -> void:
-	if not actual is Array or not expected is Array:
-		_failures.append("%s: both values must be arrays" % label)
-		return
-	_expect_equal(_sorted_strings(actual), _sorted_strings(expected), label)
+## Record a failure that has no comparable actual/expected pair, such as an
+## unparseable catalog document.
+func _record_failure(name: String, message: String) -> void:
+	_checks.append({"name": name, "ok": false, "message": message})
+	_failures.append(message)
+
+
+func _record_hook(name: String, actual: Variant, expected: Variant) -> void:
+	_record("rpc_hook:%s" % name, actual, expected)
+
+
+func _copy_value(value: Variant) -> Variant:
+	if value is Dictionary:
+		var copied: Dictionary = {}
+		for key: Variant in value:
+			copied[key] = _copy_value(value[key])
+		return copied
+	if value is Array:
+		var copied: Array = []
+		for item: Variant in value:
+			copied.append(_copy_value(item))
+		return copied
+	return value
 
 
 func _finish() -> void:
-	if not _failures.is_empty():
+	var passed: bool = _failures.is_empty()
+	_write_report(passed)
+	if not passed:
 		for failure: String in _failures:
 			push_error(failure)
 		print("Standalone Godot contract check failed: %d error(s)" % _failures.size())
@@ -209,6 +345,24 @@ func _finish() -> void:
 		return
 	print("Standalone Godot contract check passed")
 	quit()
+
+
+func _write_report(passed: bool) -> void:
+	var path := OS.get_environment(REPORT_ENV)
+	if path.is_empty():
+		return
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("cannot write contract check report: %s" % path)
+		return
+	var report := {
+		"ok": passed,
+		"checks": _checks,
+		"failures": _failures,
+		"observations": _observations,
+	}
+	file.store_string(JSON.stringify(report))
+	file.close()
 
 
 func _dictionary(value: Variant) -> Dictionary:
