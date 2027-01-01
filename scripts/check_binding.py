@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDON_PREFIX = "res://addons/greed_contract/godot/"
+ADDON_PREFIX = "res://addons/contract/godot/"
 SCRIPT_NAMES = {"lobby_contract.gd", "match_session_contract.gd", "network_paths.gd"}
 RPC_DECLARATION = re.compile(r"^(@rpc\([^\n]+\))\n(func [^\n]+)$", re.MULTILINE)
 

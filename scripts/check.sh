@@ -7,7 +7,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-addon="$scratch/addons/greed_contract"
+addon="$scratch/addons/contract"
 mkdir -p "$addon" "$scratch/userdata"
 cp -R "$root/godot" "$addon/"
 cat > "$scratch/project.godot" <<'PROJECT'
@@ -18,9 +18,9 @@ PROJECT
 cat > "$scratch/check.gd" <<'GDSCRIPT'
 extends SceneTree
 
-const LOBBY := preload("res://addons/greed_contract/godot/lobby_contract.gd")
-const MATCH := preload("res://addons/greed_contract/godot/match_session_contract.gd")
-const PATHS := preload("res://addons/greed_contract/godot/network_paths.gd")
+const LOBBY := preload("res://addons/contract/godot/lobby_contract.gd")
+const MATCH := preload("res://addons/contract/godot/match_session_contract.gd")
+const PATHS := preload("res://addons/contract/godot/network_paths.gd")
 
 func _initialize() -> void:
 	var lobby := LOBBY.new()

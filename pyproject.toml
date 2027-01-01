@@ -1,7 +1,9 @@
 [project]
-name = "greed-is-not-good-contract-checks"
+name = "contract"
 version = "0.0.0"
-requires-python = ">=3.11"
+description = "Checks for the shared client/server protocol"
+readme = "README.md"
+requires-python = ">=3.14"
 dependencies = [
     "jsonschema==4.26.0",
     "referencing==0.37.0",

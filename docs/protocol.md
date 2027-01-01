@@ -66,11 +66,11 @@ Both entry points use the same network node layout:
 | --- | --- | --- | --- |
 | `Game` | - | `game/client/game.gd` | `game/server/server_main.gd` |
 | `Game/Network` | - | `game/client/network/client_network.gd` | transport host only |
-| `Game/Network/Lobby` | `addons/greed_contract/godot/lobby_contract.gd` | `game/client/network/client_lobby.gd` | `game/server/server_lobby.gd` |
-| `Game/Network/MatchSession` | `addons/greed_contract/godot/match_session_contract.gd` | `game/client/network/client_match_session.gd` | `game/server/server_match_session.gd` |
+| `Game/Network/Lobby` | `addons/contract/godot/lobby_contract.gd` | `game/client/network/client_lobby.gd` | `game/server/server_lobby.gd` |
+| `Game/Network/MatchSession` | `addons/contract/godot/match_session_contract.gd` | `game/client/network/client_match_session.gd` | `game/server/server_match_session.gd` |
 
 The relative paths are constants in
-`addons/greed_contract/godot/network_paths.gd`:
+`addons/contract/godot/network_paths.gd`:
 
 - `Game/Network/Lobby` and `Game/Network/MatchSession` are absolute RPC targets.
 - From `Game/Network`: `Lobby`, `MatchSession`.

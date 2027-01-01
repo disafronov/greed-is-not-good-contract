@@ -6,8 +6,13 @@ The normative baseline comes from monorepo PR #236. The contract release tag
 identifies the published files and the wire version identifies message
 compatibility.
 
-Consumers mount the repository as a Git submodule at
-`addons/greed_contract` and pin the commit of a published release. The shared
+Both consumers use the same submodule name, `contract`, and the same mount
+path, `addons/contract`. Each pins the commit of a published release.
+
+```sh
+git submodule add --name contract   https://github.com/disafronov/greed-is-not-good-contract.git addons/contract
+```
+ The shared
 GDScript declares RPCs and dispatches to consumer hooks. The server owns
 projection building, authorization, game rules and state. The client owns
 connection handling, snapshot application and presentation.
@@ -18,7 +23,8 @@ The distributed game does not need access to GitHub.
 
 ## Checks
 
-Use uv and Godot 4.7.2. The same command runs locally and in CI:
+Use uv and Godot 4.7.2. uv selects Python from `.python-version`. The
+same check runs locally and in CI:
 
 ```sh
 uv run --locked ./scripts/check.sh
