@@ -11,6 +11,7 @@ the violation they introduce.
 from __future__ import annotations
 
 import copy
+import json
 
 import pytest
 
@@ -479,6 +480,26 @@ def test_common_shape_definitions(validate_common, definition, payload, valid):
 def test_schema_file_set_is_exactly_the_published_schemas():
     actual = sorted(path.name for path in SCHEMA_DIR.glob("*.schema.json"))
     assert actual == SCHEMA_FILES
+
+
+def test_load_schemas_validates_source_metadata_before_replacing_id(tmp_path):
+    schema_dir = tmp_path / "schemas"
+    schema_dir.mkdir()
+    (schema_dir / "invalid_id.schema.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": 123,
+                "type": "object",
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(
+        ValueError,
+        match="invalid_id.schema.json: invalid draft 2020-12 schema",
+    ):
+        protocol_contract.load_schemas(schema_dir)
 
 
 @pytest.mark.parametrize("schema_name", SCHEMA_FILES)
