@@ -38,6 +38,7 @@ The schema checker uses a local reference registry and verifies the schemas,
 catalog metadata, enums, fields, commands and rejection codes against each
 other. The binding checker verifies RPC declarations, annotations, node paths,
 handler hooks and consumer independence. The standalone Godot check imports the
-addon in an isolated scratch Godot project and verifies the contract script
-constants against the catalog. Consumer integration tests exercise the actual
-RPC endpoints and rejection behavior.
+addon in an isolated scratch Godot project, verifies the contract script
+constants against the catalog and dispatches every RPC endpoint to its hook.
+Consumer integration tests exercise the actual RPC endpoints and rejection
+behavior.
