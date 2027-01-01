@@ -42,6 +42,10 @@ EXPECTED_ROOT_SCHEMAS = {
     "command_request": "command_request.schema.json",
     "command_result": "command_result.schema.json",
 }
+EXPECTED_SCHEMA_VERSION = 3
+EXPECTED_NORMATIVE_DOCUMENT = "docs/protocol.md"
+EXPECTED_AUDIT_REVISION = "c07e1c6d40aa03c403311a8c3bf114e5062f4bca"
+CONTROL_OPTIONAL_FIELDS = ["pending_tile", "pending_roll"]
 
 
 def check_semantic_ready_player_ids_subset_of_player_ids(
@@ -324,6 +328,504 @@ def validate_vectors(
     return len(vectors), accept_count, reject_count
 
 
+def expect_equal(actual: Any, expected: Any, label: str, errors: list[str]) -> None:
+    """Compare two catalog or schema values and record a mismatch."""
+    if actual != expected:
+        errors.append(f"{label}: {actual!r} does not match {expected!r}")
+
+
+def expect_sorted_strings(
+    actual: Any, expected: Any, label: str, errors: list[str]
+) -> None:
+    """Compare two string collections without depending on their order."""
+    if not isinstance(actual, list) or not isinstance(expected, list):
+        errors.append(f"{label}: both values must be arrays")
+        return
+    if any(not isinstance(value, str) for value in actual):
+        errors.append(f"{label}: expected only string values, got {actual!r}")
+        return
+    if any(not isinstance(value, str) for value in expected):
+        errors.append(f"{label}: expected only string values, got {expected!r}")
+        return
+    if sorted(actual) != sorted(expected):
+        errors.append(f"{label}: {actual!r} does not match {expected!r}")
+
+
+def expect_sorted_ints(actual: Any, expected: Any, label: str, errors: list[str]) -> None:
+    """Compare two integer collections without depending on their order."""
+    if not isinstance(actual, list) or not isinstance(expected, list):
+        errors.append(f"{label}: both values must be arrays")
+        return
+    if any(
+        isinstance(value, bool) or not isinstance(value, int)
+        for value in actual + expected
+    ):
+        errors.append(f"{label}: expected only integer values")
+        return
+    if sorted(actual) != sorted(expected):
+        errors.append(f"{label}: {actual!r} does not match {expected!r}")
+
+
+def validate_catalog_metadata(
+    root: Path, catalog: dict[str, Any], schemas: dict[str, Any], errors: list[str]
+) -> None:
+    """Check catalog metadata and the schema version constants."""
+    protocol = catalog.get("protocol")
+    if not isinstance(protocol, dict):
+        errors.append("catalog.json: missing protocol object")
+        return
+    expect_equal(
+        protocol.get("normative_document"),
+        EXPECTED_NORMATIVE_DOCUMENT,
+        "catalog.json: protocol.normative_document",
+        errors,
+    )
+    if isinstance(protocol.get("normative_document"), str):
+        if not (root / protocol["normative_document"]).is_file():
+            errors.append(
+                f"catalog.json: normative document {protocol['normative_document']!r} "
+                "does not exist"
+            )
+    expect_equal(
+        protocol.get("audit_revision"),
+        EXPECTED_AUDIT_REVISION,
+        "catalog.json: protocol.audit_revision",
+        errors,
+    )
+    expect_equal(
+        protocol.get("schema_version"),
+        EXPECTED_SCHEMA_VERSION,
+        "catalog.json: protocol.schema_version",
+        errors,
+    )
+    for name in (
+        "lobby_snapshot.schema.json",
+        "match_snapshot.schema.json",
+        "match_settings.schema.json",
+    ):
+        schema = schemas.get(name)
+        properties = schema.get("properties") if isinstance(schema, dict) else None
+        version = properties.get("schema_version") if isinstance(properties, dict) else None
+        expect_equal(
+            version,
+            {"const": EXPECTED_SCHEMA_VERSION},
+            f"{name}: properties.schema_version",
+            errors,
+        )
+
+
+def validate_catalog_enums(
+    catalog: dict[str, Any], schemas: dict[str, Any], errors: list[str]
+) -> None:
+    """Check the catalog enums against the shared schema definitions."""
+    enums = catalog.get("enums")
+    if not isinstance(enums, dict):
+        errors.append("catalog.json: missing enums object")
+        return
+    common = schemas.get("common.schema.json")
+    defs = common.get("$defs") if isinstance(common, dict) else None
+    if not isinstance(defs, dict):
+        errors.append("common.schema.json: missing $defs object")
+        return
+
+    def schema_enum(name: str) -> Any:
+        definition = defs.get(name)
+        return definition.get("enum") if isinstance(definition, dict) else None
+
+    colors = enums.get("colors")
+    expect_equal(schema_enum("color"), colors, "common.schema.json: color enum", errors)
+    if isinstance(colors, list):
+        expect_equal(
+            schema_enum("optionalColor"),
+            [""] + colors,
+            "common.schema.json: optionalColor enum",
+            errors,
+        )
+    expect_equal(
+        schema_enum("direction"),
+        enums.get("directions"),
+        "common.schema.json: direction enum",
+        errors,
+    )
+    expect_equal(
+        schema_enum("monster"),
+        enums.get("monsters"),
+        "common.schema.json: monster enum",
+        errors,
+    )
+    expect_equal(
+        schema_enum("cubeType"),
+        enums.get("cube_types"),
+        "common.schema.json: cubeType enum",
+        errors,
+    )
+    expect_equal(
+        schema_enum("defeatReason"),
+        enums.get("defeat_reasons"),
+        "common.schema.json: defeatReason enum",
+        errors,
+    )
+    expect_equal(
+        schema_enum("fragmentKind"),
+        enums.get("fragment_kinds"),
+        "common.schema.json: fragmentKind enum",
+        errors,
+    )
+
+    commands = catalog.get("commands")
+    command_kinds = (
+        [
+            command.get("kind")
+            for command in commands
+            if isinstance(command, dict) and isinstance(command.get("kind"), str)
+        ]
+        if isinstance(commands, list)
+        else None
+    )
+    expect_equal(
+        schema_enum("commandKind"),
+        command_kinds,
+        "common.schema.json: commandKind enum",
+        errors,
+    )
+
+    control_phase = enums.get("control_phase")
+    if isinstance(control_phase, dict):
+        expect_sorted_ints(
+            schema_enum("controlPhase"),
+            list(control_phase.values()),
+            "common.schema.json: controlPhase enum",
+            errors,
+        )
+    else:
+        errors.append("catalog.json: enums.control_phase must be an object")
+    roll_reason = enums.get("roll_reason")
+    if isinstance(roll_reason, dict):
+        expect_sorted_ints(
+            schema_enum("rollReason"),
+            list(roll_reason.values()),
+            "common.schema.json: rollReason enum",
+            errors,
+        )
+        none_value = enums.get("roll_reason_none")
+        if isinstance(none_value, int) and not isinstance(none_value, bool):
+            expect_sorted_ints(
+                schema_enum("rollReasonOrNone"),
+                [none_value] + list(roll_reason.values()),
+                "common.schema.json: rollReasonOrNone enum",
+                errors,
+            )
+        else:
+            errors.append("catalog.json: enums.roll_reason_none must be an integer")
+    else:
+        errors.append("catalog.json: enums.roll_reason must be an object")
+    reroll_policy = enums.get("reroll_policy")
+    if isinstance(reroll_policy, dict):
+        expect_sorted_ints(
+            schema_enum("rerollPolicy"),
+            list(reroll_policy.values()),
+            "common.schema.json: rerollPolicy enum",
+            errors,
+        )
+    else:
+        errors.append("catalog.json: enums.reroll_policy must be an object")
+
+
+def validate_schema_fields(
+    schemas: dict[str, Any], catalog: dict[str, Any], errors: list[str]
+) -> None:
+    """Check every schema's fields and enums against the catalog."""
+    fields = catalog.get("fields")
+    if not isinstance(fields, dict):
+        errors.append("catalog.json: missing fields object")
+        return
+    enums = catalog.get("enums")
+    if not isinstance(enums, dict):
+        errors.append("catalog.json: missing enums object")
+        return
+    limits = catalog.get("limits")
+    if not isinstance(limits, dict):
+        errors.append("catalog.json: missing limits object")
+        return
+    rejection = catalog.get("command_rejection")
+    if not isinstance(rejection, dict):
+        errors.append("catalog.json: missing command_rejection object")
+        return
+
+    def schema_object(name: str) -> dict[str, Any]:
+        schema = schemas.get(name)
+        return schema if isinstance(schema, dict) else {}
+
+    def field_list(name: str) -> Any:
+        value = fields.get(name)
+        if not isinstance(value, list):
+            errors.append(f"catalog.json: fields.{name} must be an array")
+            return None
+        return value
+
+    def expect_exact_fields(
+        schema_name: str, required_name: str, properties_name: str | None = None
+    ) -> dict[str, Any]:
+        schema = schema_object(schema_name)
+        required = field_list(required_name)
+        if required is not None:
+            expect_sorted_strings(
+                schema.get("required"),
+                required,
+                f"{schema_name}: required fields",
+                errors,
+            )
+        if properties_name is not None:
+            properties = field_list(properties_name)
+            schema_properties = schema.get("properties")
+            if properties is not None and isinstance(schema_properties, dict):
+                expect_sorted_strings(
+                    list(schema_properties.keys()),
+                    properties,
+                    f"{schema_name}: property fields",
+                    errors,
+                )
+        expect_equal(
+            schema.get("additionalProperties"),
+            False,
+            f"{schema_name}: additionalProperties",
+            errors,
+        )
+        return schema
+
+    expect_exact_fields("lobby_snapshot.schema.json", "lobby_snapshot", "lobby_snapshot")
+    expect_exact_fields("match_snapshot.schema.json", "match_snapshot", "match_snapshot")
+    expect_exact_fields("chat_entry.schema.json", "chat_entry", "chat_entry")
+    expect_exact_fields("seat.schema.json", "seat", "seat")
+    expect_exact_fields("match_settings.schema.json", "match_settings", "match_settings")
+    expect_exact_fields("table_snapshot.schema.json", "table_snapshot", "table_snapshot")
+    expect_exact_fields("command_result.schema.json", "command_result", "command_result")
+
+    control_snapshot = field_list("control_snapshot")
+    control_optional = field_list("control_optional")
+    expect_equal(
+        control_optional,
+        CONTROL_OPTIONAL_FIELDS,
+        "catalog.json: fields.control_optional",
+        errors,
+    )
+    control_schema = expect_exact_fields(
+        "match_control.schema.json", "control_snapshot", None
+    )
+    control_properties = control_schema.get("properties")
+    if isinstance(control_properties, dict) and control_snapshot is not None:
+        if control_optional is not None:
+            expect_sorted_strings(
+                list(control_properties.keys()),
+                control_snapshot + control_optional,
+                "match_control.schema.json: property fields",
+                errors,
+            )
+
+    chat_entry = schema_object("chat_entry.schema.json")
+    chat_properties = chat_entry.get("properties")
+    if isinstance(chat_properties, dict):
+        text = chat_properties.get("text")
+        author = chat_properties.get("author")
+        expect_equal(
+            text.get("maxLength") if isinstance(text, dict) else None,
+            limits.get("chat_max_chars"),
+            "chat_entry.schema.json: text maxLength",
+            errors,
+        )
+        expect_equal(
+            author.get("maxLength") if isinstance(author, dict) else None,
+            limits.get("player_name_max_chars"),
+            "chat_entry.schema.json: author maxLength",
+            errors,
+        )
+    chat_journal = schema_object("chat_journal.schema.json")
+    expect_equal(
+        chat_journal.get("maxItems"),
+        limits.get("chat_max_entries"),
+        "chat_journal.schema.json: maxItems",
+        errors,
+    )
+
+    settings = schema_object("match_settings.schema.json")
+    settings_properties = settings.get("properties")
+    if isinstance(settings_properties, dict):
+        difficulty = settings_properties.get("difficulty_sides")
+        if isinstance(difficulty, dict):
+            expect_equal(
+                difficulty.get("enum"),
+                enums.get("difficulty_sides"),
+                "match_settings.schema.json: difficulty_sides enum",
+                errors,
+            )
+        level_threats = settings_properties.get("level_threat_counts")
+        additional = level_threats.get("additionalProperties") if isinstance(level_threats, dict) else None
+        property_names = additional.get("propertyNames") if isinstance(additional, dict) else None
+        threat_enum = property_names.get("enum") if isinstance(property_names, dict) else None
+        expect_equal(
+            threat_enum,
+            enums.get("threat_kinds"),
+            "match_settings.schema.json: threat kind enum",
+            errors,
+        )
+
+    result = schema_object("command_result.schema.json")
+    result_properties = result.get("properties")
+    if isinstance(result_properties, dict):
+        code = result_properties.get("code")
+        if isinstance(code, dict):
+            expect_sorted_strings(
+                code.get("enum"),
+                rejection.get("codes"),
+                "command_result.schema.json: code enum",
+                errors,
+            )
+
+
+def validate_catalog_commands(
+    schemas: dict[str, Any], catalog: dict[str, Any], errors: list[str]
+) -> None:
+    """Check the command catalog and rejection codes against the schemas."""
+    commands = catalog.get("commands")
+    if not isinstance(commands, list):
+        errors.append("catalog.json: missing commands array")
+        return
+    fields = catalog.get("fields")
+    request_fields = fields.get("command_request") if isinstance(fields, dict) else None
+    if not isinstance(request_fields, list):
+        errors.append("catalog.json: fields.command_request must be an array")
+        return
+    kinds: list[str] = []
+    for index, command in enumerate(commands):
+        if not isinstance(command, dict):
+            errors.append(f"catalog.json: commands[{index}] must be an object")
+            continue
+        kind = command.get("kind")
+        if not isinstance(kind, str) or not kind:
+            errors.append(f"catalog.json: commands[{index}].kind must be a string")
+            continue
+        kinds.append(kind)
+        arguments = command.get("arguments")
+        if not isinstance(arguments, dict) or any(
+            not isinstance(key, str) or not isinstance(value, str)
+            for key, value in arguments.items()
+        ):
+            errors.append(
+                f"catalog.json: commands[{index}].arguments must map strings to strings"
+            )
+        if not isinstance(command.get("phase"), str) or not command.get("phase"):
+            errors.append(f"catalog.json: commands[{index}].phase must be a string")
+    if len(set(kinds)) != len(kinds):
+        errors.append("catalog.json: command kinds must be unique")
+
+    request = schemas.get("command_request.schema.json")
+    branches = request.get("oneOf") if isinstance(request, dict) else None
+    if not isinstance(branches, list):
+        errors.append("command_request.schema.json: missing oneOf array")
+    else:
+        expect_equal(
+            len(branches),
+            len(kinds),
+            "command_request.schema.json: branch count",
+            errors,
+        )
+        branch_kinds: list[str] = []
+        for index, branch in enumerate(branches):
+            if not isinstance(branch, dict):
+                errors.append(
+                    f"command_request.schema.json: oneOf[{index}] must be an object"
+                )
+                continue
+            expect_equal(
+                branch.get("additionalProperties"),
+                False,
+                f"command_request.schema.json: oneOf[{index}].additionalProperties",
+                errors,
+            )
+            required = branch.get("required")
+            if not isinstance(required, list):
+                errors.append(
+                    f"command_request.schema.json: oneOf[{index}].required must be an array"
+                )
+                continue
+            missing = [field for field in request_fields if field not in required]
+            if missing:
+                errors.append(
+                    f"command_request.schema.json: oneOf[{index}] misses required "
+                    f"fields {missing!r}"
+                )
+            properties = branch.get("properties")
+            kind_property = properties.get("kind") if isinstance(properties, dict) else None
+            const_kind = (
+                kind_property.get("const") if isinstance(kind_property, dict) else None
+            )
+            if not isinstance(const_kind, str):
+                errors.append(
+                    f"command_request.schema.json: oneOf[{index}].properties.kind.const "
+                    "must be a string"
+                )
+                continue
+            branch_kinds.append(const_kind)
+        expect_sorted_strings(
+            branch_kinds,
+            kinds,
+            "command_request.schema.json: branch kinds",
+            errors,
+        )
+
+    rejection = catalog.get("command_rejection")
+    if not isinstance(rejection, dict):
+        errors.append("catalog.json: missing command_rejection object")
+        return
+    codes = rejection.get("codes")
+    if not isinstance(codes, list) or any(not isinstance(code, str) for code in codes):
+        errors.append("catalog.json: command_rejection.codes must be a string array")
+        return
+    if len(set(codes)) != len(codes):
+        errors.append("catalog.json: command_rejection.codes must be unique")
+    for name in ("accepted", "engine_rejected"):
+        if rejection.get(name) not in codes:
+            errors.append(
+                f"catalog.json: command_rejection.{name} must be one of the codes"
+            )
+    join_rejection = catalog.get("join_rejection")
+    if not isinstance(join_rejection, dict):
+        errors.append("catalog.json: missing join_rejection object")
+        return
+    join_codes = join_rejection.get("codes")
+    transient = join_rejection.get("transient")
+    if not isinstance(join_codes, list) or any(
+        not isinstance(code, str) for code in join_codes
+    ):
+        errors.append("catalog.json: join_rejection.codes must be a string array")
+        return
+    if len(set(join_codes)) != len(join_codes):
+        errors.append("catalog.json: join_rejection.codes must be unique")
+    for code in join_codes:
+        if not code or not code.replace("_", "").isalnum():
+            errors.append(f"catalog.json: invalid join rejection code {code!r}")
+    if not isinstance(transient, list) or any(
+        not isinstance(code, str) for code in transient
+    ):
+        errors.append("catalog.json: join_rejection.transient must be a string array")
+        return
+    unknown = [code for code in transient if code not in join_codes]
+    if unknown:
+        errors.append(
+            f"catalog.json: transient join codes not in codes: {unknown!r}"
+        )
+
+
+def validate_catalog(
+    root: Path, catalog: dict[str, Any], schemas: dict[str, Any], errors: list[str]
+) -> None:
+    """Check the catalog metadata, enums, fields, commands and schemas."""
+    validate_catalog_metadata(root, catalog, schemas, errors)
+    validate_catalog_enums(catalog, schemas, errors)
+    validate_schema_fields(schemas, catalog, errors)
+    validate_catalog_commands(schemas, catalog, errors)
+
+
 def main() -> int:
     """Run the complete protocol contract check."""
     args = parse_args()
@@ -354,6 +856,7 @@ def main() -> int:
         print(f"failed to load schemas: {exc}", file=sys.stderr)
         return 1
     checked_refs = validate_schema_documents(schemas, resources, errors)
+    validate_catalog(root, catalog, schemas, errors)
     allowlist = validate_allowlist(catalog, root_schemas, errors)
 
     total_vectors, accepts, rejects = validate_vectors(
