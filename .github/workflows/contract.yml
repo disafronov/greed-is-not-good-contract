@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     name: Schema and Godot binding
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-latest' }}
     container:
       image: ghcr.io/disafronov/godot-ci:1.0.1
     steps:
