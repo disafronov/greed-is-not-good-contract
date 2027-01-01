@@ -884,18 +884,30 @@ plus an RFC 7386 JSON Merge Patch, then has:
 The structural schema check is independent of Godot:
 the pytest suite, run by `make prepare` and `make python` with pinned
 `jsonschema==4.26.0` and `referencing==0.37.0` from the uv dev dependency group,
-validates every schema document as draft 2020-12, resolves every `$ref` against
-the local schema registry, and
-validates every vector's materialized payload against its category schema,
-including vectors that carry an authorization `peer_id` (authorization context
-never skips structural validation). A normative `accept` vector must pass its
-schema. A normative `reject` vector must be rejected by its schema, except for
-the exact allowlist in `catalog.json` under
-`schema_validation.semantic_only_rejects`: currently the one `lobby_snapshot`
-vector `reject: ready player not seated`, whose named semantic rule
-`ready_player_ids_subset_of_player_ids` rejects it. An unknown category, an
-unexpected schema outcome, a stale or unknown allowlist entry or a failing
-semantic rule fails the check.
+validates every schema document as draft 2020-12 after checking its untouched
+published metadata and before assigning any synthetic local registry URI,
+resolves every `$ref` against the local schema registry, and validates every
+vector's materialized payload against its category schema, including vectors
+that carry an authorization `peer_id` (authorization context never skips
+structural validation). Payload-local semantic invariants from this document
+are then applied to every structurally valid vector, including positive
+vectors; known examples are ascending `player_ids`, ascending
+`ready_player_ids`, the ready subset relation and `player_names` keys in lobby
+snapshots, seats, waiting, board-cell and cell-occupant ordering, prisoners
+and round-queue ordering in match snapshots, chat system markers and journal
+sequence order, and attack-hit monster alignment. A normative `accept` vector
+must pass its schema and all semantic invariants for its category. A normative `reject` vector must be
+rejected by its schema, except for the exact allowlist in `catalog.json` under
+`schema_validation.semantic_only_rejects`: currently the three `lobby_snapshot`
+rejects `reject: ready player not seated`,
+`reject: player_ids not ascending` and
+`reject: ready_player_ids not ascending`, whose named semantic rules
+`ready_player_ids_subset_of_player_ids`, `player_ids_sorted_ascending` and
+`ready_player_ids_sorted_ascending` reject them. An unknown category, an
+unexpected schema outcome, a stale or unknown allowlist entry, a positive
+semantic-invariant violation or a failing semantic rule fails the check.
+State-dependent authorization and gameplay decisions remain consumer
+responsibilities and are not treated as payload-local semantic invariants.
 
 `tests/unit/network/test_protocol_contract.gd` verifies:
 

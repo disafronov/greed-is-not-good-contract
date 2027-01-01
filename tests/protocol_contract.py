@@ -29,6 +29,36 @@ EXPECTED_ROOT_SCHEMAS = {
 EXPECTED_SCHEMA_VERSION = 3
 EXPECTED_NORMATIVE_DOCUMENT = "docs/protocol.md"
 CONTROL_OPTIONAL_FIELDS = ["pending_tile", "pending_roll"]
+SYSTEM_CHAT_AUTHOR = "\u0421\u0438\u0441\u0442\u0435\u043c\u0430"
+SEAT_COLOR_ORDER = ["R", "G", "B", "Y"]
+PRISONER_COLOR_ORDER = ["B", "G", "R", "Y"]
+
+
+def _check_ascending_integers(values: Any, field: str) -> str | None:
+    """Return an error unless values is a strictly ascending integer array."""
+    if not isinstance(values, list):
+        return f"{field} must be an array"
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+        return f"{field} must contain integers"
+    if values != sorted(values) or len(set(values)) != len(values):
+        return f"{field} is not sorted ascending unique: {values!r}"
+    return None
+
+
+def check_semantic_player_ids_sorted_ascending(payload: Any) -> str | None:
+    """Return an error when lobby player_ids is not sorted ascending unique."""
+    if not isinstance(payload, dict):
+        return "lobby snapshot is not an object"
+    return _check_ascending_integers(payload.get("player_ids"), "player_ids")
+
+
+def check_semantic_ready_player_ids_sorted_ascending(payload: Any) -> str | None:
+    """Return an error when lobby ready_player_ids is not sorted ascending unique."""
+    if not isinstance(payload, dict):
+        return "lobby snapshot is not an object"
+    return _check_ascending_integers(
+        payload.get("ready_player_ids"), "ready_player_ids"
+    )
 
 
 def check_semantic_ready_player_ids_subset_of_player_ids(
@@ -47,9 +77,349 @@ def check_semantic_ready_player_ids_subset_of_player_ids(
     return None
 
 
+def check_semantic_player_names_match_player_ids(payload: Any) -> str | None:
+    """Return an error unless player_names has one key per seated peer id."""
+    if not isinstance(payload, dict):
+        return "lobby snapshot is not an object"
+    player_ids = payload.get("player_ids")
+    player_names = payload.get("player_names")
+    if not isinstance(player_ids, list) or not isinstance(player_names, dict):
+        return "player_ids must be an array and player_names an object"
+    expected = {str(value) for value in player_ids}
+    actual = set(player_names)
+    missing = sorted(expected - actual)
+    unexpected = sorted(actual - expected)
+    if missing or unexpected:
+        return (
+            f"player_names keys do not match player_ids: "
+            f"missing {missing!r}, unexpected {unexpected!r}"
+        )
+    return None
+
+
+def _check_chat_system_marker(entry: Any) -> str | None:
+    """Return an error when a system chat entry lacks the reserved markers."""
+    if not isinstance(entry, dict):
+        return "chat entry is not an object"
+    system = entry.get("system")
+    if not isinstance(system, bool):
+        return "chat entry system must be a boolean"
+    if not system:
+        return None
+    if entry.get("author") != SYSTEM_CHAT_AUTHOR:
+        return "system chat entry must use the reserved system author"
+    if entry.get("color") != "":
+        return "system chat entry color must be empty"
+    return None
+
+
+def check_semantic_chat_entry_system_marker(payload: Any) -> str | None:
+    """Return an error when a system chat entry has a non-system marker."""
+    return _check_chat_system_marker(payload)
+
+
+def check_semantic_chat_journal_system_marker(payload: Any) -> str | None:
+    """Return an error when a journal system entry has a non-system marker."""
+    if not isinstance(payload, list):
+        return "chat journal is not an array"
+    for index, entry in enumerate(payload):
+        error = _check_chat_system_marker(entry)
+        if error is not None:
+            return f"chat journal entry {index}: {error}"
+    return None
+
+
+def check_semantic_chat_journal_sequence_ascending(payload: Any) -> str | None:
+    """Return an error when journal entries are not in ascending sequence order."""
+    if not isinstance(payload, list):
+        return "chat journal is not an array"
+    previous: int | None = None
+    for index, entry in enumerate(payload):
+        if not isinstance(entry, dict):
+            return f"chat journal entry {index} is not an object"
+        sequence = entry.get("sequence")
+        if isinstance(sequence, bool) or not isinstance(sequence, int):
+            return f"chat journal entry {index} sequence must be an integer"
+        if previous is not None and sequence <= previous:
+            return (
+                f"chat journal sequence is not strictly ascending at entry "
+                f"{index}: {sequence!r} after {previous!r}"
+            )
+        previous = sequence
+    return None
+
+
+def check_semantic_seats_sorted_by_peer_id(payload: Any) -> str | None:
+    """Return an error when match seats are not sorted by ascending peer id."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    seats = payload.get("seats")
+    if not isinstance(seats, list):
+        return "seats must be an array"
+    previous: int | None = None
+    for index, seat in enumerate(seats):
+        if not isinstance(seat, dict):
+            return f"seat {index} is not an object"
+        peer_id = seat.get("peer_id")
+        if isinstance(peer_id, bool) or not isinstance(peer_id, int):
+            return f"seat {index} peer_id must be an integer"
+        if previous is not None and peer_id <= previous:
+            return (
+                f"seats are not sorted by ascending peer_id at seat {index}: "
+                f"{peer_id!r} after {previous!r}"
+            )
+        previous = peer_id
+    return None
+
+
+def check_semantic_seats_color_order(payload: Any) -> str | None:
+    """Return an error when seat colors do not follow sorted peer-id order."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    seats = payload.get("seats")
+    if not isinstance(seats, list):
+        return "seats must be an array"
+    colors = [
+        seat.get("color") if isinstance(seat, dict) else None for seat in seats
+    ]
+    if colors != SEAT_COLOR_ORDER:
+        return (
+            f"seats colors are not assigned in sorted peer-id order "
+            f"{SEAT_COLOR_ORDER!r}: {colors!r}"
+        )
+    return None
+
+
+def check_semantic_waiting_sorted_ascending(payload: Any) -> str | None:
+    """Return an error when match waiting peer ids are not ascending unique."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    return _check_ascending_integers(payload.get("waiting"), "waiting")
+
+
+def check_semantic_waiting_subset_of_seat_peer_ids(payload: Any) -> str | None:
+    """Return an error when waiting names a peer id that is not seated."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    seats = payload.get("seats")
+    waiting = payload.get("waiting")
+    if not isinstance(seats, list) or not isinstance(waiting, list):
+        return "seats and waiting must be arrays"
+    seat_peer_ids = {
+        seat.get("peer_id") for seat in seats if isinstance(seat, dict)
+    }
+    unknown = [value for value in waiting if value not in seat_peer_ids]
+    if unknown:
+        return f"waiting peer ids not seated: {unknown!r}"
+    return None
+
+
+def _canonical_position_key(position: Any) -> str | None:
+    """Return the documented canonical key for a cell or line position."""
+    if not isinstance(position, dict):
+        return None
+    area = position.get("area")
+    if area == "cell":
+        row = position.get("row")
+        column = position.get("column")
+        if isinstance(row, int) and not isinstance(row, bool) and isinstance(
+            column, int
+        ) and not isinstance(column, bool):
+            return f"cell:{row}:{column}"
+        return None
+    if area == "line":
+        side = position.get("side")
+        index = position.get("index")
+        if isinstance(side, str) and isinstance(index, int) and not isinstance(
+            index, bool
+        ):
+            return f"line:{side}:{index}"
+        return None
+    return None
+
+
+def check_semantic_board_cells_sorted_by_position(payload: Any) -> str | None:
+    """Return an error when board cells are not in canonical position order."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    table = payload.get("table")
+    board = table.get("board") if isinstance(table, dict) else None
+    cells = board.get("cells") if isinstance(board, dict) else None
+    if not isinstance(cells, list):
+        return "board cells must be an array"
+    keys: list[str] = []
+    for index, cell in enumerate(cells):
+        if not isinstance(cell, dict):
+            return f"board cell {index} is not an object"
+        key = _canonical_position_key(cell.get("position"))
+        if key is None:
+            return f"board cell {index} position has no canonical key"
+        keys.append(key)
+    if keys != sorted(keys):
+        return f"board cells are not sorted by canonical position key: {keys!r}"
+    return None
+
+
+def check_semantic_board_cells_non_empty(payload: Any) -> str | None:
+    """Return an error when a board cell contains no state."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    table = payload.get("table")
+    board = table.get("board") if isinstance(table, dict) else None
+    cells = board.get("cells") if isinstance(board, dict) else None
+    if not isinstance(cells, list):
+        return "board cells must be an array"
+    for index, cell in enumerate(cells):
+        if not isinstance(cell, dict):
+            return f"board cell {index} is not an object"
+        occupants = cell.get("occupants")
+        has_occupants = isinstance(occupants, list) and len(occupants) > 0
+        if not has_occupants and "tile" not in cell and "treasures" not in cell:
+            return f"board cell {index} is empty and must be omitted"
+    return None
+
+
+def check_semantic_cell_occupants_sorted_unique(payload: Any) -> str | None:
+    """Return an error when cell occupants are not sorted unique colors."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    table = payload.get("table")
+    board = table.get("board") if isinstance(table, dict) else None
+    cells = board.get("cells") if isinstance(board, dict) else None
+    if not isinstance(cells, list):
+        return "board cells must be an array"
+    for index, cell in enumerate(cells):
+        if not isinstance(cell, dict):
+            return f"board cell {index} is not an object"
+        occupants = cell.get("occupants")
+        if not isinstance(occupants, list) or any(
+            not isinstance(color, str) for color in occupants
+        ):
+            return f"board cell {index} occupants must be a color array"
+        if occupants != sorted(occupants) or len(set(occupants)) != len(occupants):
+            return (
+                f"board cell {index} occupants are not sorted unique colors: "
+                f"{occupants!r}"
+            )
+    return None
+
+
+def check_semantic_prisoners_sorted_by_color(payload: Any) -> str | None:
+    """Return an error when prisoners are not sorted B, G, R, Y."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    table = payload.get("table")
+    prisoners = table.get("prisoners") if isinstance(table, dict) else None
+    if not isinstance(prisoners, list):
+        return "prisoners must be an array"
+    colors = [
+        prisoner.get("color") if isinstance(prisoner, dict) else None
+        for prisoner in prisoners
+    ]
+    if colors != PRISONER_COLOR_ORDER:
+        return (
+            f"prisoners are not sorted by color {PRISONER_COLOR_ORDER!r}: "
+            f"{colors!r}"
+        )
+    return None
+
+
+def check_semantic_round_queue_players_seat_order(payload: Any) -> str | None:
+    """Return an error when round_queue.players is not the seat order."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    table = payload.get("table")
+    turn = table.get("turn") if isinstance(table, dict) else None
+    round_queue = turn.get("round_queue") if isinstance(turn, dict) else None
+    if not isinstance(round_queue, dict):
+        return "round_queue must be an object"
+    players = round_queue.get("players")
+    if players != SEAT_COLOR_ORDER:
+        return (
+            f"round_queue players are not the seat order {SEAT_COLOR_ORDER!r}: "
+            f"{players!r}"
+        )
+    return None
+
+
+def check_semantic_attack_hit_monsters_match_attack_hits(
+    payload: Any,
+) -> str | None:
+    """Return an error when attack_hit_monsters does not align with attack_hits."""
+    if not isinstance(payload, dict):
+        return "match snapshot is not an object"
+    control = payload.get("control")
+    if not isinstance(control, dict):
+        return "control must be an object"
+    hits = control.get("attack_hits")
+    monsters = control.get("attack_hit_monsters")
+    if not isinstance(hits, list) or not isinstance(monsters, list):
+        return "attack_hits and attack_hit_monsters must be arrays"
+    if len(hits) != len(monsters):
+        return (
+            f"attack_hit_monsters length {len(monsters)} does not match "
+            f"attack_hits length {len(hits)}"
+        )
+    return None
+
+
 SEMANTIC_RULES = {
+    "player_ids_sorted_ascending": check_semantic_player_ids_sorted_ascending,
+    "ready_player_ids_sorted_ascending": (
+        check_semantic_ready_player_ids_sorted_ascending
+    ),
     "ready_player_ids_subset_of_player_ids": (
         check_semantic_ready_player_ids_subset_of_player_ids
+    ),
+    "player_names_match_player_ids": check_semantic_player_names_match_player_ids,
+    "chat_entry_system_marker": check_semantic_chat_entry_system_marker,
+    "chat_journal_system_marker": check_semantic_chat_journal_system_marker,
+    "chat_journal_sequence_ascending": (
+        check_semantic_chat_journal_sequence_ascending
+    ),
+    "seats_sorted_by_peer_id": check_semantic_seats_sorted_by_peer_id,
+    "seats_color_order": check_semantic_seats_color_order,
+    "waiting_sorted_ascending": check_semantic_waiting_sorted_ascending,
+    "waiting_subset_of_seat_peer_ids": (
+        check_semantic_waiting_subset_of_seat_peer_ids
+    ),
+    "board_cells_sorted_by_position": (
+        check_semantic_board_cells_sorted_by_position
+    ),
+    "board_cells_non_empty": check_semantic_board_cells_non_empty,
+    "cell_occupants_sorted_unique": check_semantic_cell_occupants_sorted_unique,
+    "prisoners_sorted_by_color": check_semantic_prisoners_sorted_by_color,
+    "round_queue_players_seat_order": (
+        check_semantic_round_queue_players_seat_order
+    ),
+    "attack_hit_monsters_match_attack_hits": (
+        check_semantic_attack_hit_monsters_match_attack_hits
+    ),
+}
+
+CATEGORY_SEMANTIC_RULES = {
+    "lobby_snapshot": (
+        "player_ids_sorted_ascending",
+        "ready_player_ids_sorted_ascending",
+        "ready_player_ids_subset_of_player_ids",
+        "player_names_match_player_ids",
+    ),
+    "chat_entry": ("chat_entry_system_marker",),
+    "chat_journal": (
+        "chat_journal_system_marker",
+        "chat_journal_sequence_ascending",
+    ),
+    "match_snapshot": (
+        "seats_sorted_by_peer_id",
+        "seats_color_order",
+        "waiting_sorted_ascending",
+        "waiting_subset_of_seat_peer_ids",
+        "board_cells_sorted_by_position",
+        "board_cells_non_empty",
+        "cell_occupants_sorted_unique",
+        "prisoners_sorted_by_color",
+        "round_queue_players_seat_order",
+        "attack_hit_monsters_match_attack_hits",
     ),
 }
 
@@ -101,7 +471,13 @@ def collect_refs(value: Any) -> list[str]:
 
 
 def load_schemas(schema_dir: Path) -> tuple[dict[str, Any], Registry, dict[str, Resource]]:
-    """Load schemas and build a local registry with deterministic URIs."""
+    """Load schemas after validating their untouched source metadata first.
+
+    The published schema document is validated as stored, including any source
+    ``$id`` or other metadata, before a synthetic local registry URI is
+    assigned. That prevents an overwritten identifier from masking malformed
+    published schema metadata.
+    """
     schemas: dict[str, Any] = {}
     resources: dict[str, Resource] = {}
     registry_resources: list[tuple[str, Resource]] = []
@@ -109,6 +485,12 @@ def load_schemas(schema_dir: Path) -> tuple[dict[str, Any], Registry, dict[str, 
         data = load_json(path)
         if not isinstance(data, dict):
             raise ValueError(f"schema is not an object: {path.name}")
+        try:
+            Draft202012Validator.check_schema(data)
+        except Exception as exc:  # noqa: BLE001 - report the source metadata failure
+            raise ValueError(
+                f"schema {path.name}: invalid draft 2020-12 schema: {exc}"
+            ) from exc
         uri = SCHEMA_BASE_URI + path.name
         data["$id"] = uri
         resource = Resource.from_contents(data, default_specification=DRAFT202012)
@@ -216,6 +598,16 @@ def build_validators(
     return validators
 
 
+def semantic_violations(category: str, payload: Any) -> list[tuple[str, str]]:
+    """Return every category semantic invariant violation for a valid payload."""
+    violations: list[tuple[str, str]] = []
+    for rule_name in CATEGORY_SEMANTIC_RULES.get(category, ()):
+        message = SEMANTIC_RULES[rule_name](payload)
+        if message is not None:
+            violations.append((rule_name, message))
+    return violations
+
+
 def evaluate_vector(
     index: int,
     vector: Any,
@@ -263,6 +655,15 @@ def evaluate_vector(
             errors.append(
                 f"vector {category}/{name}: normative accept rejected by schema: "
                 f"{message}"
+            )
+            return errors, None
+        # Semantic invariants are payload-local and apply to every structurally
+        # valid vector, including positive vectors; they never weaken the
+        # structural rejection above or inspect consumer state authorization.
+        for rule_name, message in semantic_violations(category, payload):
+            errors.append(
+                f"vector {category}/{name}: normative accept violates semantic "
+                f"rule {rule_name}: {message}"
             )
         return errors, None
     # A normative reject must be rejected structurally unless it is named in

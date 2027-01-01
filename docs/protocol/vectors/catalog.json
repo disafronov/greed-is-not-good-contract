@@ -21,6 +21,16 @@
         "category": "lobby_snapshot",
         "name": "reject: ready player not seated",
         "rule": "ready_player_ids_subset_of_player_ids"
+      },
+      {
+        "category": "lobby_snapshot",
+        "name": "reject: player_ids not ascending",
+        "rule": "player_ids_sorted_ascending"
+      },
+      {
+        "category": "lobby_snapshot",
+        "name": "reject: ready_player_ids not ascending",
+        "rule": "ready_player_ids_sorted_ascending"
       }
     ]
   },

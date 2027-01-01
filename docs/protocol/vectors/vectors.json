@@ -183,6 +183,7 @@
   },
   "vectors": [
     {"category": "lobby_snapshot", "name": "positive: basic lobby snapshot", "base": "lobby_basic", "normative": "accept", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "positive: ordered ready player subset", "base": "lobby_basic", "patch": {"ready_player_ids": [10, 30]}, "normative": "accept", "current": "accept"},
     {
       "category": "lobby_snapshot",
       "name": "positive: non-default settings and two players",
@@ -221,6 +222,8 @@
     {"category": "lobby_snapshot", "name": "reject: player_ids not array", "base": "lobby_basic", "patch": {"player_ids": "bad"}, "normative": "reject", "current": "accept"},
     {"category": "lobby_snapshot", "name": "reject: duplicate player id", "base": "lobby_basic", "patch": {"player_ids": [10, 10]}, "normative": "reject", "current": "accept"},
     {"category": "lobby_snapshot", "name": "reject: more than four players", "base": "lobby_basic", "patch": {"player_ids": [10, 20, 30, 40, 50]}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: player_ids not ascending", "base": "lobby_basic", "patch": {"player_ids": [20, 10, 30, 40]}, "normative": "reject", "current": "accept"},
+    {"category": "lobby_snapshot", "name": "reject: ready_player_ids not ascending", "base": "lobby_basic", "patch": {"ready_player_ids": [30, 20]}, "normative": "reject", "current": "accept"},
     {"category": "lobby_snapshot", "name": "reject: ready player not seated", "base": "lobby_basic", "patch": {"ready_player_ids": [99]}, "normative": "reject", "current": "accept"},
     {"category": "lobby_snapshot", "name": "reject: player_names wrong type", "base": "lobby_basic", "patch": {"player_names": "bad"}, "normative": "reject", "current": "accept"},
     {"category": "lobby_snapshot", "name": "reject: empty player name", "base": "lobby_basic", "patch": {"player_names": {"10": ""}}, "normative": "reject", "current": "accept"},

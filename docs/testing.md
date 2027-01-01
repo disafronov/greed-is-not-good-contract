@@ -80,9 +80,9 @@ does not invoke Godot and the Godot stage does not import Python modules.
 | RPC declarations and behavior | Godot stage | `Script.get_rpc_config()` verifies the engine-parsed `@rpc` mode, transfer mode, local-call setting and channel for every endpoint; probe subclasses verify hook dispatch and argument forwarding for all 13 endpoints, including `request_join` default and explicit protocol versions. |
 | GDScript formatting and lint | Godot stage | `gdformat --check` and `gdlint` 4.5.0 from `PATH`; local pre-commit hooks use the same `PATH` tools without a second install. |
 | Quick JSON/YAML/TOML and Git hygiene | Godot stage | `pre-commit-hooks` v6.0.0 standard hooks configured in `.pre-commit-config.yaml`, run on commit and in CI by `make godot` with the local GDScript hooks skipped. |
-| All 11 protocol schemas | Python stage | `tests/test_protocol_schemas.py`: exact schema inventory, draft 2020-12 validity, local `$ref` resolution, every common definition and enum with positive, negative and boundary cases. |
+| All 11 protocol schemas | Python stage | `tests/test_protocol_schemas.py`: exact schema inventory, draft 2020-12 validity, original source metadata validated before a synthetic registry `$id` is assigned, local `$ref` resolution, every common definition and enum with positive, negative and boundary cases. |
 | Catalog and vector JSON Schemas | Python stage | `tests/test_catalog_vector_schemas.py`: `docs/protocol/vectors/catalog.schema.json` and `vectors.schema.json` are valid Draft 2020-12 schemas, accept the real documents and reject malformed mutations. |
-| Normative conformance vectors | Python stage | `tests/test_conformance_vectors.py`: every vector is materialized from its base and merge patch (or own payload), checked against its category schema and normative outcome; the semantic-only allowlist is pinned and exercised. No fixed vector/ref count is asserted. |
+| Normative conformance vectors | Python stage | `tests/test_conformance_vectors.py`: every vector is materialized from its base and merge patch (or own payload), checked against its category schema and normative outcome, and after structural acceptance against the documented payload-local semantic invariants including positive vectors; the semantic-only allowlist is pinned and every named rule is exercised in both directions. No fixed vector/ref count is asserted. |
 | Catalog consistency and version compatibility | Python stage | `tests/test_catalog_consistency.py`, `tests/test_version_compatibility.py`: catalog metadata, limits, transport, network paths, enums, fields, commands, rejection codes and RPC inventory are checked against schemas and independent documented expectations; schema version 3 compatibility boundaries and legacy rule-set rejection remain covered. |
 | Static GDScript cross-verification | Python stage | `tests/test_gdscript_static.py` uses the gdtoolkit parser to parse the actual shipped scripts, catalog `func` declarations and `@rpc` annotations; it cross-checks constants, imports, method signatures, node paths and RPC annotations against the catalog. |
 
@@ -128,13 +128,16 @@ does not invoke Godot and the Godot stage does not import Python modules.
 ## Maintaining the contract
 
 - **Add or change a schema**: update the schema, the catalog mapping and the
-  vector payloads; add or adjust boundary cases in
-  `tests/test_protocol_schemas.py` and keep `SCHEMA_FILES` in
-  `tests/helpers.py` in sync.
+  vector payloads; keep the published document valid as stored because the
+  loader validates its original metadata before assigning the synthetic local
+  registry URI; add or adjust boundary cases in `tests/test_protocol_schemas.py`
+  and keep `SCHEMA_FILES` in `tests/helpers.py` in sync.
 - **Add or change a vector**: no test edit is needed for ordinary vectors; each
   entry is automatically parameterized and the vector JSON Schema validates
-  its shape. If a normative reject stays valid for its structural schema, add
-  it to the catalog allowlist and define the semantic rule in
+  its shape. A structurally valid vector is also checked against every
+  payload-local invariant registered for its category, including normative
+  accepts. If a normative reject stays valid for its structural schema, add it
+  to the catalog allowlist and define the semantic rule in
   `tests/protocol_contract.py`, then extend the semantic-rule tests.
 - **Add or change a command or constant**: update the catalog, the schema or
   Godot source, and the independent expectation in `tests/helpers.py` and the
