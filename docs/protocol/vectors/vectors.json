@@ -246,6 +246,21 @@
     {"category": "match_snapshot", "name": "positive: play snapshot", "base": "match_play", "normative": "accept", "current": "accept"},
     {
       "category": "match_snapshot",
+      "name": "positive: reconnected seat keeps color under its new peer id",
+      "base": "match_play",
+      "patch": {
+        "seats": [
+          {"peer_id": 20, "color": "G", "player_name": "Green"},
+          {"peer_id": 30, "color": "B", "player_name": "Blue"},
+          {"peer_id": 40, "color": "Y", "player_name": "Yellow"},
+          {"peer_id": 50, "color": "R", "player_name": "Red"}
+        ]
+      },
+      "normative": "accept",
+      "current": "accept"
+    },
+    {
+      "category": "match_snapshot",
       "name": "positive: setup snapshot with pending tile and actions",
       "base": "match_play",
       "patch": {
