@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   check:
     name: Schema and Godot binding
@@ -24,17 +28,13 @@ jobs:
       GIT_CONFIG_VALUE_0: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v7
-      - name: Read the Python version
-        id: python_version
-        run: |
-          version="$(cat .python-version)"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "UV_PYTHON=$version" >> "$GITHUB_ENV"
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      - name: Cache the uv package cache
+        uses: actions/cache@v6
         with:
-          enable-cache: true
-          cache-suffix: ${{ steps.python_version.outputs.version }}
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock', 'pyproject.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
       - name: Prepare the Python environment
         run: make prepare
       - name: Run the Godot contract stage

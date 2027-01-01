@@ -23,10 +23,10 @@ repos:
       - id: gdformat
         name: gdformat
         language: system
-        entry: uv run --no-sync gdformat --check
+        entry: gdformat --check
         files: '\.gd$'
       - id: gdlint
         name: gdlint
         language: system
-        entry: uv run --no-sync gdlint
+        entry: gdlint
         files: '\.gd$'
