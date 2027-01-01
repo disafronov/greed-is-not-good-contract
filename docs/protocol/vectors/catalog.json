@@ -1,0 +1,468 @@
+{
+  "protocol": {
+    "name": "greed-is-not-good",
+    "normative_document": "docs/protocol.md",
+    "audit_revision": "c07e1c6d40aa03c403311a8c3bf114e5062f4bca",
+    "schema_version": 3
+  },
+  "schema_validation": {
+    "draft": "https://json-schema.org/draft/2020-12/schema",
+    "root_schemas": {
+      "lobby_snapshot": "lobby_snapshot.schema.json",
+      "match_settings": "match_settings.schema.json",
+      "match_snapshot": "match_snapshot.schema.json",
+      "chat_entry": "chat_entry.schema.json",
+      "chat_journal": "chat_journal.schema.json",
+      "command_request": "command_request.schema.json",
+      "command_result": "command_result.schema.json"
+    },
+    "semantic_only_rejects": [
+      {
+        "category": "lobby_snapshot",
+        "name": "reject: ready player not seated",
+        "rule": "ready_player_ids_subset_of_player_ids"
+      }
+    ]
+  },
+  "network_paths": {
+    "ROOT": "Game",
+    "NETWORK": "Game/Network",
+    "LOBBY": "Game/Network/Lobby",
+    "MATCH_SESSION": "Game/Network/MatchSession",
+    "NETWORK_RELATIVE": "Network",
+    "LOBBY_RELATIVE": "Network/Lobby",
+    "MATCH_SESSION_RELATIVE": "Network/MatchSession",
+    "LOBBY_FROM_NETWORK": "Lobby",
+    "MATCH_SESSION_FROM_NETWORK": "MatchSession",
+    "LOBBY_SIBLING": "../Lobby",
+    "MATCH_SESSION_SIBLING": "../MatchSession",
+    "MATCH_SESSION_FROM_LOBBY": "../MatchSession",
+    "LOBBY_FROM_MATCH_SESSION": "../Lobby"
+  },
+  "transport": {
+    "default_port": 9999,
+    "default_max_clients": 4,
+    "tls_ca_env": "GREED_TLS_CA",
+    "auth_timeout_seconds": 5.0,
+    "auth_max_token_bytes": 256,
+    "empty_match_grace_seconds": 120.0,
+    "system_author": "Система"
+  },
+  "limits": {
+    "max_players": 4,
+    "min_players": 4,
+    "chat_max_chars": 500,
+    "chat_max_entries": 50,
+    "player_name_max_chars": 24,
+    "max_request_outcomes": 64,
+    "reconnect_attempts": 5,
+    "reconnect_delay_seconds": 2.0
+  },
+  "enums": {
+    "colors": ["R", "G", "B", "Y"],
+    "directions": ["north", "east", "south", "west"],
+    "fragment_kinds": [
+      "start",
+      "straight",
+      "t",
+      "cross",
+      "worm",
+      "abomination",
+      "straight_fissure",
+      "diagonal_fissure",
+      "instability_point",
+      "key",
+      "gate"
+    ],
+    "monsters": ["", "worm", "abomination"],
+    "cube_types": ["heal", "develop"],
+    "defeat_reasons": ["", "isolated", "stress_limit"],
+    "control_phase": {
+      "SETUP_PLACE_START": 0,
+      "SETUP_REVEAL_EXIT": 1,
+      "PLAY": 2,
+      "PLAY_REVEAL_EXIT": 3,
+      "PLAY_EXTRA_MOVE_CHOICE": 4,
+      "PLAY_EXTRA_MOVE": 5,
+      "PLAY_CHOOSE_FALL_LINE": 6,
+      "PLAY_FALL_LANDING": 7,
+      "PLAY_FALL_PLACE_TILE": 8,
+      "PLAY_SCRAMBLE": 9,
+      "PLAY_CHOOSE_REPLACEMENT": 10,
+      "RESOLVE_MONSTER_ATTACK": 11,
+      "PLAY_GREED": 12,
+      "RECOVERY": 13,
+      "GAME_OVER": 14
+    },
+    "roll_reason": {
+      "SCALE_CHECK": 0,
+      "MONSTER_ATTACK": 1,
+      "TREASURE_SEARCH": 2,
+      "GREED_RESIST": 3,
+      "RECOVERY_EFFECT": 4,
+      "GOLD_CAP": 5,
+      "TREASURE_PLACEMENT": 6,
+      "TREASURE_PICKUP": 7
+    },
+    "roll_reason_none": -1,
+    "reroll_policy": {
+      "ALLOWED": 0,
+      "FORBIDDEN": 1
+    },
+    "settings_options": ["difficulty", "fragile_t", "level_threat_counts"],
+    "difficulty_sides": [4, 6, 8, 10, 12, 20],
+    "threat_kinds": [
+      "worm",
+      "abomination",
+      "straight_fissure",
+      "diagonal_fissure",
+      "instability_point"
+    ]
+  },
+  "fields": {
+    "lobby_snapshot": [
+      "schema_version",
+      "revision",
+      "config_revision",
+      "lobby_cycle",
+      "player_ids",
+      "ready_player_ids",
+      "player_names",
+      "match_config",
+      "locked_options"
+    ],
+    "chat_entry": ["sequence", "timestamp", "author", "text", "system", "color"],
+    "match_snapshot": [
+      "schema_version",
+      "table",
+      "match_id",
+      "state_revision",
+      "local_color",
+      "control",
+      "seats",
+      "waiting"
+    ],
+    "seat": ["peer_id", "color", "player_name"],
+    "control_snapshot": [
+      "phase",
+      "active_color",
+      "roll_owner",
+      "roll_reason",
+      "roll_monster",
+      "roll_color",
+      "can_end_turn",
+      "can_stay",
+      "can_resist_greed",
+      "can_extra_move",
+      "victory_threshold",
+      "initial_stress_limit",
+      "recovery_can_give",
+      "recovery_give_targets",
+      "setup_index",
+      "remaining_exits",
+      "targets",
+      "key_offers",
+      "claim_key_color",
+      "key_pickup_decision",
+      "attack_hits",
+      "attack_hit_monsters",
+      "attack_monster",
+      "moved_this_turn",
+      "recovery_order",
+      "recovery_round",
+      "recovery_heal",
+      "recovery_develop",
+      "recovery_active_color",
+      "victory",
+      "defeat_reason",
+      "revision",
+      "result_verdict",
+      "result_summary",
+      "available_actions",
+      "pending_tile_rotations"
+    ],
+    "control_optional": ["pending_tile", "pending_roll"],
+    "match_settings": [
+      "schema_version",
+      "difficulty_sides",
+      "fragile_t",
+      "victory_artifact_target",
+      "level_threat_counts"
+    ],
+    "command_request": ["match_id", "state_revision", "request_id", "kind"],
+    "command_result": [
+      "match_id",
+      "authoritative_match_id",
+      "request_id",
+      "kind",
+      "accepted",
+      "code",
+      "state_revision"
+    ],
+    "table_snapshot": ["board", "prisoners", "level", "turn", "gold", "artifacts"]
+  },
+  "commands": [
+    {
+      "kind": "move",
+      "arguments": {"position": "board position object", "charge": "optional bool"},
+      "phase": "PLAY, PLAY_GREED, PLAY_EXTRA_MOVE"
+    },
+    {"kind": "stay", "arguments": {}, "phase": "PLAY"},
+    {
+      "kind": "replace_fragment",
+      "arguments": {"position": "board position object"},
+      "phase": "PLAY_CHOOSE_REPLACEMENT"
+    },
+    {"kind": "extra_move", "arguments": {}, "phase": "PLAY, PLAY_EXTRA_MOVE_CHOICE"},
+    {
+      "kind": "end_turn",
+      "arguments": {},
+      "phase": "PLAY, PLAY_EXTRA_MOVE_CHOICE, PLAY_EXTRA_MOVE"
+    },
+    {
+      "kind": "place_turn_tile",
+      "arguments": {"exit": "north|east|south|west", "rotation": "int 0..3"},
+      "phase": "PLAY_REVEAL_EXIT"
+    },
+    {
+      "kind": "place_start",
+      "arguments": {"position": "board position object", "rotation": "int 0..3"},
+      "phase": "SETUP_PLACE_START"
+    },
+    {
+      "kind": "place_setup_tile",
+      "arguments": {"exit": "north|east|south|west", "rotation": "int 0..3"},
+      "phase": "SETUP_REVEAL_EXIT"
+    },
+    {
+      "kind": "choose_fall_line",
+      "arguments": {"position": "line position object"},
+      "phase": "PLAY_CHOOSE_FALL_LINE"
+    },
+    {
+      "kind": "choose_fall_landing",
+      "arguments": {"position": "board position object"},
+      "phase": "PLAY_FALL_LANDING"
+    },
+    {"kind": "scramble", "arguments": {"position": "board position object"}, "phase": "PLAY_SCRAMBLE"},
+    {
+      "kind": "place_fall_tile",
+      "arguments": {"position": "board position object", "rotation": "int 0..3"},
+      "phase": "PLAY_FALL_PLACE_TILE"
+    },
+    {"kind": "claim_key", "arguments": {}, "phase": "key pickup decision"},
+    {"kind": "decline_key", "arguments": {}, "phase": "key pickup decision"},
+    {"kind": "pass_key", "arguments": {"recipient": "colour R|G|B|Y"}, "phase": "key pass offer"},
+    {"kind": "resist_greed", "arguments": {}, "phase": "PLAY_GREED, PLAY_EXTRA_MOVE"},
+    {"kind": "confirm_roll", "arguments": {}, "phase": "local pending roll"},
+    {"kind": "reroll_die", "arguments": {"index": "int die index"}, "phase": "local pending roll"},
+    {
+      "kind": "give_recovery_cube",
+      "arguments": {"type": "heal|develop", "target": "colour R|G|B|Y"},
+      "phase": "RECOVERY"
+    },
+    {
+      "kind": "roll_recovery_cube",
+      "arguments": {"type": "heal|develop"},
+      "phase": "RECOVERY"
+    }
+  ],
+  "command_rejection": {
+    "codes": [
+      "accepted",
+      "no_active_match",
+      "match_paused",
+      "not_seated",
+      "stale_match",
+      "stale_revision",
+      "invalid_command",
+      "engine_rejected"
+    ],
+    "accepted": "accepted",
+    "engine_rejected": "engine_rejected"
+  },
+  "join_rejection": {
+    "codes": [
+      "invalid_peer",
+      "lobby_full",
+      "seat_unavailable",
+      "match_started",
+      "ambiguous_identity",
+      "identity_connected",
+      "seat_not_restored",
+      "unsupported_version"
+    ],
+    "transient": ["identity_connected", "lobby_full", "seat_not_restored"]
+  },
+  "rpcs": [
+    {
+      "method": "request_join",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "client_to_server",
+      "mode": "any_peer",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"any_peer\", \"call_remote\", \"reliable\")",
+      "declaration": "func request_join(player_name: String, protocol_version: int = -1) -> void:",
+      "handler_hook": "_handle_request_join"
+    },
+    {
+      "method": "request_lobby_ready",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "client_to_server",
+      "mode": "any_peer",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"any_peer\", \"call_remote\", \"reliable\")",
+      "declaration": "func request_lobby_ready(is_ready: bool, config_revision: int, lobby_cycle: int) -> void:",
+      "handler_hook": "_handle_request_lobby_ready"
+    },
+    {
+      "method": "request_setting",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "client_to_server",
+      "mode": "any_peer",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"any_peer\", \"call_remote\", \"reliable\")",
+      "declaration": "func request_setting(option: String, value: Variant, lobby_cycle: int) -> void:",
+      "handler_hook": "_handle_request_setting"
+    },
+    {
+      "method": "request_finish_match",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "client_to_server",
+      "mode": "any_peer",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"any_peer\", \"call_remote\", \"reliable\")",
+      "declaration": "func request_finish_match(match_id: int) -> void:",
+      "handler_hook": "_handle_request_finish_match"
+    },
+    {
+      "method": "request_abort_match",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "client_to_server",
+      "mode": "any_peer",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"any_peer\", \"call_remote\", \"reliable\")",
+      "declaration": "func request_abort_match(match_id: int) -> void:",
+      "handler_hook": "_handle_request_abort_match"
+    },
+    {
+      "method": "request_chat",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "client_to_server",
+      "mode": "any_peer",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"any_peer\", \"call_remote\", \"reliable\")",
+      "declaration": "func request_chat(text: String) -> void:",
+      "handler_hook": "_handle_request_chat"
+    },
+    {
+      "method": "apply_lobby_snapshot",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "server_to_client",
+      "mode": "authority",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"authority\", \"call_remote\", \"reliable\")",
+      "declaration": "func apply_lobby_snapshot(snapshot: Dictionary) -> void:",
+      "handler_hook": "_handle_apply_lobby_snapshot"
+    },
+    {
+      "method": "apply_chat",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "server_to_client",
+      "mode": "authority",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"authority\", \"call_remote\", \"reliable\")",
+      "declaration": "func apply_chat(entries: Array) -> void:",
+      "handler_hook": "_handle_apply_chat"
+    },
+    {
+      "method": "reject_join",
+      "node": "Game/Network/Lobby",
+      "contract": "res://addons/greed_contract/godot/lobby_contract.gd",
+      "direction": "server_to_client",
+      "mode": "authority",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"authority\", \"call_remote\", \"reliable\")",
+      "declaration": "func reject_join(code: String, reason: String) -> void:",
+      "handler_hook": "_handle_reject_join"
+    },
+    {
+      "method": "submit_command",
+      "node": "Game/Network/MatchSession",
+      "contract": "res://addons/greed_contract/godot/match_session_contract.gd",
+      "direction": "client_to_server",
+      "mode": "any_peer",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"any_peer\", \"call_remote\", \"reliable\")",
+      "declaration": "func submit_command(command: Variant) -> void:",
+      "handler_hook": "_handle_submit_command"
+    },
+    {
+      "method": "apply_snapshot",
+      "node": "Game/Network/MatchSession",
+      "contract": "res://addons/greed_contract/godot/match_session_contract.gd",
+      "direction": "server_to_client",
+      "mode": "authority",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"authority\", \"call_remote\", \"reliable\")",
+      "declaration": "func apply_snapshot(snapshot: Dictionary) -> void:",
+      "handler_hook": "_handle_apply_snapshot"
+    },
+    {
+      "method": "end_match",
+      "node": "Game/Network/MatchSession",
+      "contract": "res://addons/greed_contract/godot/match_session_contract.gd",
+      "direction": "server_to_client",
+      "mode": "authority",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"authority\", \"call_remote\", \"reliable\")",
+      "declaration": "func end_match() -> void:",
+      "handler_hook": "_handle_end_match"
+    },
+    {
+      "method": "command_result",
+      "node": "Game/Network/MatchSession",
+      "contract": "res://addons/greed_contract/godot/match_session_contract.gd",
+      "direction": "server_to_client",
+      "mode": "authority",
+      "sync": "call_remote",
+      "transfer": "reliable",
+      "channel": 0,
+      "annotation": "@rpc(\"authority\", \"call_remote\", \"reliable\")",
+      "declaration": "func command_result(result: Dictionary) -> void:",
+      "handler_hook": "_handle_command_result"
+    }
+  ]
+}

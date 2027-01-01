@@ -1,20 +1,30 @@
-# semantic-basic-template
+# Greed Is (Not) Good protocol contract
 
-This template repository publishes releases from `main`. Stable template tags
-drive automatic propagation to consumers.
+This package contains the version 3 [client/server protocol](docs/protocol.md),
+Draft 2020-12 schemas, conformance vectors and shared Godot RPC bindings.
+The normative baseline comes from monorepo PR #236. The contract release tag
+identifies the published files and the wire version identifies message
+compatibility.
 
-The shared `.github/workflows/semantic.yml` validates pull requests targeting
-`main` and optional `rc`, and runs semantic-release on pushes to those branches.
+Consumers mount the repository as a Git submodule at
+`addons/greed_contract` and pin the commit of a published release. The shared
+GDScript declares RPCs and dispatches to consumer hooks. The server owns
+projection building, authorization, game rules and state. The client owns
+connection handling, snapshot application and presentation.
 
-Maintenance releases run weekly on Mondays at 03:23 UTC and can also be
-triggered manually on `main` using `workflow_dispatch`.
-They publish accumulated production dependency updates using `--maintenance`.
-If no release-worthy changes exist, the run completes without publishing.
-Maintenance and regular releases share the same concurrency group.
+Read access to the contract is required for source checkouts and CI builds.
+A build can fetch it using read-only credentials configured in CI secrets.
+The distributed game does not need access to GitHub.
 
-Configure `SEMANTIC_RELEASE_TOKEN` with a suitable personal access token
-and permissions. The token is required for release jobs and allows
-release-created pushes and tags to trigger downstream GitHub Actions
-workflows.
+## Checks
 
-The former `release` branch and its automatic synchronization to `main` are no longer supported.
+Install the pinned Python requirements and use Godot 4.7.2:
+
+```sh
+python -m pip install -r requirements.txt
+./scripts/check.sh
+```
+
+The schema checker uses a local reference registry. The binding check imports
+the addon in an isolated scratch Godot project. Consumer integration tests
+exercise the actual RPC endpoints and rejection behavior.

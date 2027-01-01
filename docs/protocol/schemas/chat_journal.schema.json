@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good chat journal",
+  "description": "The complete bounded chat journal sent over apply_chat. It is a full replacement snapshot, never a delta; the oldest entries are dropped beyond fifty.",
+  "type": "array",
+  "maxItems": 50,
+  "items": {"$ref": "chat_entry.schema.json"}
+}

@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good protocol common definitions",
+  "description": "Shared enums, identifiers and value shapes for the normative client/server protocol in docs/protocol.md. The wire is carried by Godot MultiplayerAPI variants; these schemas describe the logical values, not the Godot byte encoding.",
+  "$defs": {
+    "color": {
+      "type": "string",
+      "enum": ["R", "G", "B", "Y"]
+    },
+    "optionalColor": {
+      "type": "string",
+      "enum": ["", "R", "G", "B", "Y"]
+    },
+    "direction": {
+      "type": "string",
+      "enum": ["north", "east", "south", "west"]
+    },
+    "monster": {
+      "type": "string",
+      "enum": ["", "worm", "abomination"]
+    },
+    "cubeType": {
+      "type": "string",
+      "enum": ["heal", "develop"]
+    },
+    "defeatReason": {
+      "type": "string",
+      "enum": ["", "isolated", "stress_limit"]
+    },
+    "fragmentKind": {
+      "type": "string",
+      "enum": [
+        "start",
+        "straight",
+        "t",
+        "cross",
+        "worm",
+        "abomination",
+        "straight_fissure",
+        "diagonal_fissure",
+        "instability_point",
+        "key",
+        "gate"
+      ]
+    },
+    "controlPhase": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    },
+    "rollReason": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3, 4, 5, 6, 7]
+    },
+    "rollReasonOrNone": {
+      "type": "integer",
+      "enum": [-1, 0, 1, 2, 3, 4, 5, 6, 7]
+    },
+    "rerollPolicy": {
+      "type": "integer",
+      "enum": [0, 1]
+    },
+    "commandKind": {
+      "type": "string",
+      "enum": [
+        "move",
+        "stay",
+        "replace_fragment",
+        "extra_move",
+        "end_turn",
+        "place_turn_tile",
+        "place_start",
+        "place_setup_tile",
+        "choose_fall_line",
+        "choose_fall_landing",
+        "scramble",
+        "place_fall_tile",
+        "claim_key",
+        "decline_key",
+        "pass_key",
+        "resist_greed",
+        "confirm_roll",
+        "reroll_die",
+        "give_recovery_cube",
+        "roll_recovery_cube"
+      ]
+    },
+    "cellPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["area", "row", "column"],
+      "properties": {
+        "area": {"const": "cell"},
+        "row": {"type": "integer", "minimum": 0, "maximum": 5},
+        "column": {"type": "integer", "minimum": 0, "maximum": 5}
+      }
+    },
+    "linePosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["area", "side", "index"],
+      "properties": {
+        "area": {"const": "line"},
+        "side": {"$ref": "#/$defs/direction"},
+        "index": {"type": "integer", "minimum": 0, "maximum": 5}
+      }
+    },
+    "position": {
+      "oneOf": [
+        {"$ref": "#/$defs/cellPosition"},
+        {"$ref": "#/$defs/linePosition"}
+      ]
+    },
+    "fragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rotation",
+        "is_armed",
+        "is_pit",
+        "has_key",
+        "monster",
+        "crumbling_variant"
+      ],
+      "properties": {
+        "kind": {"$ref": "#/$defs/fragmentKind"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3},
+        "is_armed": {"type": "boolean"},
+        "is_pit": {"type": "boolean"},
+        "has_key": {"type": "boolean"},
+        "monster": {"$ref": "#/$defs/monster"},
+        "crumbling_variant": {"type": "boolean"}
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position"],
+      "properties": {
+        "position": {"$ref": "#/$defs/position"},
+        "charge": {"type": "boolean"},
+        "exit": {"$ref": "#/$defs/direction"},
+        "direction": {"$ref": "#/$defs/direction"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3},
+        "rotations": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 4,
+          "items": {"type": "integer", "minimum": 0, "maximum": 3}
+        }
+      }
+    },
+    "emptyArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "positionArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position"],
+      "properties": {
+        "position": {"$ref": "#/$defs/position"}
+      }
+    },
+    "moveArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position"],
+      "properties": {
+        "position": {"$ref": "#/$defs/position"},
+        "charge": {"type": "boolean"}
+      }
+    },
+    "rotationPositionArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "rotation"],
+      "properties": {
+        "position": {"$ref": "#/$defs/position"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    "exitRotationArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "exit", "rotation"],
+      "properties": {
+        "position": {"$ref": "#/$defs/position"},
+        "exit": {"$ref": "#/$defs/direction"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    "exitRotationPlacementArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exit", "rotation"],
+      "properties": {
+        "exit": {"$ref": "#/$defs/direction"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    "dieIndexArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0}
+      }
+    },
+    "cubeTypeArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"$ref": "#/$defs/cubeType"}
+      }
+    },
+    "cubeTransferArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target"],
+      "properties": {
+        "type": {"$ref": "#/$defs/cubeType"},
+        "target": {"$ref": "#/$defs/color"}
+      }
+    },
+    "passKeyArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recipient"],
+      "properties": {
+        "recipient": {"$ref": "#/$defs/color"}
+      }
+    },
+    "actionArguments": {
+      "anyOf": [
+        {"$ref": "#/$defs/emptyArguments"},
+        {"$ref": "#/$defs/positionArguments"},
+        {"$ref": "#/$defs/moveArguments"},
+        {"$ref": "#/$defs/rotationPositionArguments"},
+        {"$ref": "#/$defs/exitRotationArguments"},
+        {"$ref": "#/$defs/dieIndexArguments"},
+        {"$ref": "#/$defs/cubeTypeArguments"},
+        {"$ref": "#/$defs/cubeTransferArguments"},
+        {"$ref": "#/$defs/passKeyArguments"}
+      ]
+    },
+    "availableAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "arguments"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/commandKind"},
+        "arguments": {"$ref": "#/$defs/actionArguments"},
+        "note": {"type": "string", "minLength": 1},
+        "rotation_options": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 4,
+          "items": {"type": "integer", "minimum": 0, "maximum": 3}
+        }
+      }
+    }
+  }
+}

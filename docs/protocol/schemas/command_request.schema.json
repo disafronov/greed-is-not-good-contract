@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greed Is (Not) Good command request",
+  "description": "One gameplay command sent over MatchSession.submit_command. The envelope fields and the command arguments are flat in one dictionary. The Godot binding requires match_id, state_revision and request_id to be TYPE_INT and request_id to be positive; underscore-prefixed server internals such as _actor and _auto are not part of the wire contract.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "position"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "move"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"},
+        "charge": {"type": "boolean"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "stay"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "position"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "replace_fragment"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "extra_move"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "end_turn"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "exit", "rotation"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "place_turn_tile"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"},
+        "exit": {"$ref": "common.schema.json#/$defs/direction"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "position", "rotation"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "place_start"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "exit", "rotation"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "place_setup_tile"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"},
+        "exit": {"$ref": "common.schema.json#/$defs/direction"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "position"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "choose_fall_line"},
+        "position": {"$ref": "common.schema.json#/$defs/linePosition"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "position"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "choose_fall_landing"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "position"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "scramble"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "position", "rotation"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "place_fall_tile"},
+        "position": {"$ref": "common.schema.json#/$defs/cellPosition"},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "claim_key"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "decline_key"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "recipient"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "pass_key"},
+        "recipient": {"$ref": "common.schema.json#/$defs/color"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "resist_greed"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "confirm_roll"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "index"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "reroll_die"},
+        "index": {"type": "integer", "minimum": 0}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "type", "target"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "give_recovery_cube"},
+        "type": {"$ref": "common.schema.json#/$defs/cubeType"},
+        "target": {"$ref": "common.schema.json#/$defs/color"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_id", "state_revision", "request_id", "kind", "type"],
+      "properties": {
+        "match_id": {"type": "integer"},
+        "state_revision": {"type": "integer", "minimum": 0},
+        "request_id": {"type": "integer", "minimum": 1},
+        "kind": {"const": "roll_recovery_cube"},
+        "type": {"$ref": "common.schema.json#/$defs/cubeType"}
+      }
+    }
+  ]
+}
