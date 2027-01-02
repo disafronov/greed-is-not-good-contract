@@ -55,3 +55,25 @@ the same three `make` stages. See [docs/testing.md](docs/testing.md) for the
 coverage map, maintenance workflow, technical choices and limitations.
 Consumer integration tests remain in the consumer repositories and exercise
 the actual RPC endpoints, authorization, gameplay and network behavior.
+
+## Shared Godot vendor addons
+
+Common pins upstream Git submodules under `vendor/` (currently ForgeJSONGD
+5.1.3 and gdUnit4 6.2.1). The manifest `vendor/addons.json` is the only
+mapping from nested upstream `addons/` directories to a consumer's root
+`addons/` paths; the client-only Godot MCP Toolkit is not managed here.
+
+Consumers mount this repository as `addons/common` and recursively initialize
+submodules (`git submodule update --init --recursive`). Enable the Common editor
+plugin once in the consumer's `project.godot` with
+`res://addons/common/plugin.cfg`. On subsequent editor launches it creates
+relative symlinks for missing vendored addons, leaving any existing paths
+untouched. The editor plugin cannot enable itself when merely checked out.
+For headless CI or exports, run `python3 addons/common/tools/sync_vendor_addons.py
+--project .` before opening Godot; `--check` verifies existing links without
+creating them. The Python helper and editor plugin read the same manifest.
+
+Existing copied addon folders must be removed deliberately in the consumer
+migration; the synchronizer refuses to overwrite them. On Windows, creating
+symlinks may require Developer Mode or elevation. Never include development-only
+gdUnit4 in a game export; ForgeJSONGD is required by runtime wire validation.

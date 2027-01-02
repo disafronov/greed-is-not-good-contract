@@ -10,7 +10,7 @@ var _attempted := false
 
 
 func _enter_tree() -> void:
-    _sync_vendor_addons.call_deferred()
+    _sync_vendor_addons()
 
 
 func _sync_vendor_addons() -> void:
@@ -20,7 +20,7 @@ func _sync_vendor_addons() -> void:
     if not FileAccess.file_exists(MANIFEST):
         push_error("Common: vendor manifest not found: " + MANIFEST)
         return
-    var parsed := JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+    var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
     if typeof(parsed) != TYPE_DICTIONARY:
         push_error("Common: invalid vendor manifest JSON")
         return
@@ -79,7 +79,7 @@ func _sync_vendor_addons() -> void:
             changed = true
             print("Common: linked " + target + " -> " + relative_source)
     if changed:
-        EditorInterface.get_resource_filesystem().scan()
+        EditorInterface.get_resource_filesystem().scan.call_deferred()
 
 
 func _safe_relative(value: String) -> bool:
