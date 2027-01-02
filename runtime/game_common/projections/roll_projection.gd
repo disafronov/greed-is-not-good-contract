@@ -5,8 +5,8 @@ extends RefCounted
 ## spec and the server-published reroll decision cross the wire; no roll rules
 ## run on the client.
 
-const SPEC := preload("res://addons/game_common/projections/roll_spec_projection.gd")
-const DIE := preload("res://addons/game_common/projections/die_projection.gd")
+const SPEC := preload("res://addons/contract/runtime/game_common/projections/roll_spec_projection.gd")
+const DIE := preload("res://addons/contract/runtime/game_common/projections/die_projection.gd")
 
 var spec: RefCounted = null
 var dice: Array = []
