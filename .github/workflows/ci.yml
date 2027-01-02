@@ -202,7 +202,7 @@ jobs:
           if-no-files-found: warn
 
   integration_tests:
-    name: Common integration
+    name: Integration tests
     needs: lint
     runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
     container:
