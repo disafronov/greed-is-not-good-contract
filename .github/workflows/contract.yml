@@ -28,6 +28,8 @@ jobs:
       GIT_CONFIG_VALUE_0: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
       - name: Cache the uv package cache
         uses: actions/cache@v6
         with:
