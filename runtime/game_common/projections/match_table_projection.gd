@@ -5,10 +5,10 @@ extends RefCounted
 ## published table facts; never RNG or the ordered draw pile or
 ## engine internals.
 
-const BOARD := preload("res://addons/contract/runtime/game_common/projections/board_projection.gd")
-const LEVEL := preload("res://addons/contract/runtime/game_common/projections/level_projection.gd")
-const TURN := preload("res://addons/contract/runtime/game_common/projections/turn_projection.gd")
-const PRISONER := preload("res://addons/contract/runtime/game_common/projections/prisoner_projection.gd")
+const BOARD := preload("res://addons/common/runtime/game_common/projections/board_projection.gd")
+const LEVEL := preload("res://addons/common/runtime/game_common/projections/level_projection.gd")
+const TURN := preload("res://addons/common/runtime/game_common/projections/turn_projection.gd")
+const PRISONER := preload("res://addons/common/runtime/game_common/projections/prisoner_projection.gd")
 
 var board: RefCounted = BOARD.new()
 var prisoners: Dictionary = {}
