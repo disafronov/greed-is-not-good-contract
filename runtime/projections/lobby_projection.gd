@@ -94,7 +94,8 @@ func to_snapshot() -> Dictionary:
 		"ready_player_ids": ready_player_ids.duplicate(),
 		"player_names": player_names.duplicate(),
 		"match_config": match_config.to_snapshot().duplicate(true),
-		"locked_options": locked_options.map(func(option: StringName) -> String: return str(option)),
+		"locked_options":
+		locked_options.map(func(option: StringName) -> String: return str(option)),
 	}
 
 
