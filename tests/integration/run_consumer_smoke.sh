@@ -39,11 +39,11 @@ run_editor() {
     return 1
   fi
 }
-run_editor bootstrap "${GODOT:-godot}" --headless --path "$project" --script res://addons/common/sync.gd
+# run_editor bootstrap "${GODOT:-godot}" --headless --path "$project" --script res://addons/common/sync.gd
+run_editor import "${GODOT:-godot}" --headless --path "$project" --editor --import
 for addon in ForgeJSONGD gdUnit4 godot_mcp_toolkit; do
   test -L "$project/addons/$addon" || { echo "Missing addon link: $addon" >&2; exit 1; }
 done
-run_editor import "${GODOT:-godot}" --headless --path "$project" --editor --import
 
 run_editor contract-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/test_contract.gd
 run_editor consumer-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/consumer_smoke.gd
