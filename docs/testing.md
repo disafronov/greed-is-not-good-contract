@@ -64,7 +64,8 @@ duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
 so every quick check runs once without duplicate execution. The Python stage
 does not invoke Godot and the Godot stage does not import Python modules.
 
-The temporary consumer is initialized with `vendor.gd` and imported once before
+The Makefile creates and cleans up the temporary consumer, initializes it with
+`vendor.gd` and imports it once before
 running tests. The native contract suite verifies the RPC interface and hook
 behavior. The consumer smoke test explicitly loads shared runtime and vendored
 addon scripts to catch compilation failures not surfaced by import alone.
