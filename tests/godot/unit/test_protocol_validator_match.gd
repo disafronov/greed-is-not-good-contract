@@ -67,6 +67,9 @@ func test_match_snapshot_rejects_schema_and_binding_violations() -> void:
 	snapshot = Fixtures.match_snapshot()
 	snapshot["table"]["gold"] = -1
 	_expect_error(ProtocolValidator.validate_match_snapshot(snapshot), "invalid match snapshot")
+	snapshot = Fixtures.match_snapshot()
+	snapshot["table"]["looters"][0]["candle_lit"] = true
+	_expect_error(ProtocolValidator.validate_match_snapshot(snapshot), "invalid match snapshot")
 
 
 func test_match_snapshot_rejects_invalid_seat_and_waiting_semantics() -> void:

@@ -60,10 +60,10 @@
           ]
         },
         "looters": [
-          {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
-          {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": {"area": "line", "side": "north", "index": 0}},
-          {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
-          {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+          {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null},
+          {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "fall_line": {"area": "line", "side": "north", "index": 0}},
+          {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "fall_line": null},
+          {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null}
         ],
         "level": {
           "number": 1,
@@ -416,10 +416,10 @@
       "patch": {
         "table": {
           "looters": [
-            {"color": "B", "stress": -1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
-            {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
-            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
-            {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+            {"color": "B", "stress": -1, "stress_limit": 24, "has_key": false, "fall_line": null},
+            {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "fall_line": null},
+            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "fall_line": null},
+            {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null}
           ]
         }
       },
@@ -433,10 +433,27 @@
       "patch": {
         "table": {
           "looters": [
-            {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
-            {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": {"area": "cell", "row": 0, "column": 0}},
-            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
-            {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+            {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null},
+            {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "fall_line": {"area": "cell", "row": 0, "column": 0}},
+            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "fall_line": null},
+            {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null}
+          ]
+        }
+      },
+      "normative": "reject",
+      "current": "reject"
+    },
+    {
+      "category": "match_snapshot",
+      "name": "reject: looter legacy candle_lit",
+      "base": "match_play",
+      "patch": {
+        "table": {
+          "looters": [
+            {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null},
+            {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": {"area": "line", "side": "north", "index": 0}},
+            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "fall_line": null},
+            {"color": "Y", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null}
           ]
         }
       },
@@ -450,9 +467,9 @@
       "patch": {
         "table": {
           "looters": [
-            {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
-            {"color": "G", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
-            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}
+            {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null},
+            {"color": "G", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null},
+            {"color": "R", "stress": 0, "stress_limit": 24, "has_key": false, "fall_line": null}
           ]
         }
       },

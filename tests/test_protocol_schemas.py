@@ -621,19 +621,17 @@ def _table_snapshot_cases():
         ),
         False,
     )
-    for field in [
-        "color",
-        "stress",
-        "stress_limit",
-        "has_key",
-        "candle_lit",
-        "fall_line",
-    ]:
+    for field in ["color", "stress", "stress_limit", "has_key", "fall_line"]:
         add(
             f"table-looter-missing-{field}",
             modify(TABLE, ["looters", 0, field]),
             False,
         )
+    add(
+        "table-looter-legacy-candle-lit",
+        modify(TABLE, ["looters", 0, "candle_lit"], True),
+        False,
+    )
     add("table-looter-stress-negative", modify(TABLE, ["looters", 0, "stress"], -1), False)
     add(
         "table-looter-limit-negative",
