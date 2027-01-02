@@ -29,7 +29,7 @@ Local prerequisites are `uv`, GNU `make`, Godot, and an existing Python toolchai
 ```sh
 make godot     # formatting, lint, native tests and consumer integration
 make prepare   # install additional locked test dependencies
-make python    # quick hooks, pytest protocol and static GDScript checks
+make python    # pytest protocol and static GDScript checks
 make all       # godot, prepare and python, run sequentially
 ```
 
