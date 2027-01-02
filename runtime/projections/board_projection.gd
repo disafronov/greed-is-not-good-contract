@@ -6,7 +6,9 @@ extends RefCounted
 ## evaluate rules or authorize gameplay.
 
 const BOARD_CELL := preload("res://addons/common/runtime/projections/board_cell_projection.gd")
-const BOARD_POSITION := preload("res://addons/common/runtime/projections/board_position_projection.gd")
+const BOARD_POSITION := preload(
+	"res://addons/common/runtime/projections/board_position_projection.gd"
+)
 const FRAGMENT := preload("res://addons/common/runtime/projections/fragment_projection.gd")
 
 var _cells: Dictionary = {}

@@ -4,7 +4,9 @@ extends RefCounted
 ## Public cell projection: its coordinate, optional fragment, public occupants
 ## and treasure markers. It holds no rules or authority.
 
-const BOARD_POSITION := preload("res://addons/common/runtime/projections/board_position_projection.gd")
+const BOARD_POSITION := preload(
+	"res://addons/common/runtime/projections/board_position_projection.gd"
+)
 const FRAGMENT := preload("res://addons/common/runtime/projections/fragment_projection.gd")
 
 var position: RefCounted = null

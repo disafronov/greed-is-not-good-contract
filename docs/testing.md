@@ -4,7 +4,7 @@ The contract repository is a non-packaged Python/uv tooling project with two
 verification stages, both driven by shared `make` targets:
 
 - **Godot stage (`make godot`)** — `gdformat --check` and `gdlint` from `PATH`
-  (gdtoolkit 4.5.0), over first-party contract/runtime/editor/test scripts, the standard pre-commit quick hooks, then native Godot
+  over first-party contract/runtime/editor/test scripts, the standard pre-commit quick hooks, then native Godot
   tests in `tests/godot/`.
 - **Python stage (`make python`)** — pytest schema, meta-schema, reference,
   catalog, vector and static GDScript verification.
@@ -14,12 +14,11 @@ documents; neither requires a consumer repository.
 
 ## Local prerequisites and targets
 
-Local prerequisites are `uv`, GNU `make`, Godot 4.7.2 and `gdformat`/`gdlint`
-4.5.0 on `PATH`. Override the Godot binary with `GODOT=/path/to/godot` and the
-GDScript tools with `GDFORMAT`/`GDLINT`. The pinned `gdtoolkit==4.5.0` dev
+Local prerequisites are `uv`, GNU `make`, Godot and `gdformat`/`gdlint` on `PATH`. Override the Godot binary with `GODOT=/path/to/godot` and the
+GDScript tools with `GDFORMAT`/`GDLINT`. The pinned `gdtoolkit` dev
 dependency provides the matching tools in the uv environment created by
 `make prepare`; `source .venv/bin/activate` puts them on `PATH`. uv resolves
-Python 3.12 from `.python-version` and installs the pinned Python dependencies
+Python from `.python-version` and installs the pinned Python dependencies
 from `uv.lock`; no system installation or explicit `uv python install` is
 required.
 
@@ -52,8 +51,8 @@ so pre-commit does not install a second copy.
 
 ## CI stages
 
-The Contract workflow uses the existing `godot-ci:1.0.1` image as the complete
-toolchain: Godot 4.7.2, uv 0.14.0, system Python 3.12 and gdformat/gdlint 4.5.0
+The Contract workflow uses the existing `godot-ci` image as the complete
+toolchain: Godot, uv, system Python and gdformat/gdlint
 on `PATH`. It sets `defaults.run.shell: bash`, caches the uv package cache with
 `actions/cache` and explicitly prepares the environment before the three
 sequential make steps:
@@ -63,7 +62,7 @@ sequential make steps:
 3. `make python`
 
 No separate Python or uv installation, no `UV_PYTHON` override and no version
-reading step is used; uv resolves the image's Python 3.12 from `.python-version`
+reading step is used; uv resolves the image's Python from `.python-version`
 and `.python-version` is kept for local parity. No sync or check commands are
 duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
 `PATH` and the standard pre-commit hooks with the local GDScript hooks skipped,
@@ -78,8 +77,8 @@ does not invoke Godot and the Godot stage does not import Python modules.
 | Contract constants | Godot stage | Native script reflection compares schema version, system author, difficulty sides, field lists and every `network_paths.gd` constant with independent expected values. |
 | Signals and method surface | Godot stage | Native reflection checks the exact signal arguments and the complete method surface (RPC methods, hooks and `_rpc_sender_id`) with argument types, defaults and return types. |
 | RPC declarations and behavior | Godot stage | `Script.get_rpc_config()` verifies the engine-parsed `@rpc` mode, transfer mode, local-call setting and channel for every endpoint; probe subclasses verify hook dispatch and argument forwarding for all 13 endpoints, including `request_join` default and explicit protocol versions. |
-| GDScript formatting and lint | Godot stage | `gdformat --check` and `gdlint` 4.5.0 from `PATH`; local pre-commit hooks use the same `PATH` tools without a second install. |
-| Quick JSON/YAML/TOML and Git hygiene | Godot stage | `pre-commit-hooks` v6.0.0 standard hooks configured in `.pre-commit-config.yaml`, run on commit and in CI by `make godot` with the local GDScript hooks skipped. |
+| GDScript formatting and lint | Godot stage | `gdformat --check` and `gdlint` from `PATH`; local pre-commit hooks use the same `PATH` tools without a second install. |
+| Quick JSON/YAML/TOML and Git hygiene | Godot stage | `pre-commit-hooks` standard hooks configured in `.pre-commit-config.yaml`, run on commit and in CI by `make godot` with the local GDScript hooks skipped. |
 | All 11 protocol schemas | Python stage | `tests/test_protocol_schemas.py`: exact schema inventory, draft 2020-12 validity, original source metadata validated before a synthetic registry `$id` is assigned, local `$ref` resolution, every common definition and enum with positive, negative and boundary cases. |
 | Catalog and vector JSON Schemas | Python stage | `tests/test_catalog_vector_schemas.py`: `docs/protocol/vectors/catalog.schema.json` and `vectors.schema.json` are valid Draft 2020-12 schemas, accept the real documents and reject malformed mutations. |
 | Normative conformance vectors | Python stage | `tests/test_conformance_vectors.py`: every vector is materialized from its base and merge patch (or own payload), checked against its category schema and normative outcome, and after structural acceptance against the documented payload-local semantic invariants including positive vectors; the semantic-only allowlist is pinned and every named rule is exercised in both directions. No fixed vector/ref count is asserted. |
@@ -89,7 +88,7 @@ does not invoke Godot and the Godot stage does not import Python modules.
 ## Technical choices and limitations
 
 - **GDScript parsing**: `tests/gdscript.py` uses the public
-  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit 4.5.0, pinned in the
+  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit, pinned in the
   dev dependency group) rather than regular expressions. The grammar/node
   names are coupled to the pinned gdtoolkit release; compatibility is verified
   by parsing every shipped script and every catalog `func` declaration in the
@@ -97,7 +96,7 @@ does not invoke Godot and the Godot stage does not import Python modules.
   only this adapter if the parse tree changes.
 - **Toolchain placement**: `gdformat` and `gdlint` are resolved from `PATH` in
   both the Make targets and the local pre-commit hooks, matching the
-  `godot-ci` image toolchain (gdtoolkit 4.5.0). The isolated uv project
+  `godot-ci` image toolchain . The isolated uv project
   environment is kept for Python test imports and tooling; `gdtoolkit` and
   `lark` remain dev dependencies because `tests/gdscript.py` imports both
   directly.
@@ -122,7 +121,7 @@ does not invoke Godot and the Godot stage does not import Python modules.
   subprocess fixture copies.
 - **Scope**: consumer-owned authorization, seating, gameplay rules,
   projections, real network transport and end-to-end RPC integration remain
-  consumer responsibilities. The suite requires Godot 4.7.2 for the native
+  consumer responsibilities. The suite requires Godot for the native
   stage; a missing binary is a hard failure, never a silent skip.
 
 ## Maintaining the contract

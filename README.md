@@ -24,10 +24,10 @@ The distributed game does not need access to GitHub.
 
 ## Checks
 
-Local prerequisites are `uv`, GNU `make`, Godot 4.7.2 (override the binary with
-`GODOT`) and `gdformat`/`gdlint` 4.5.0 on `PATH`. uv selects Python 3.12 from
+Local prerequisites are `uv`, GNU `make`, Godot (override the binary with
+`GODOT`) and `gdformat`/`gdlint` on `PATH`. uv selects Python from
 `.python-version` and provisions the pinned Python dependencies from `uv.lock`;
-nothing is installed into the system Python. The `gdtoolkit==4.5.0` dev
+nothing is installed into the system Python. The `gdtoolkit` dev
 dependency provides the same GDScript tools in the uv environment created by
 `make prepare`; `source .venv/bin/activate` puts them on `PATH`.
 
@@ -58,8 +58,7 @@ the actual RPC endpoints, authorization, gameplay and network behavior.
 
 ## Shared Godot vendor addons
 
-Common pins upstream Git submodules under `vendor/` (currently ForgeJSONGD
-5.1.3, gdUnit4 6.2.1 and Godot MCP Toolkit 1.1.2). The manifest `vendor/addons.json` is the only
+Common pins upstream Git submodules under `vendor/` (ForgeJSONGD, gdUnit4 and Godot MCP Toolkit). The manifest `vendor/addons.json` is the only
 mapping from nested upstream `addons/` directories to a consumer's root
 `addons/` paths. Godot MCP Toolkit is an editor development dependency;
 the client-specific gameplay MCP server is not managed here.
