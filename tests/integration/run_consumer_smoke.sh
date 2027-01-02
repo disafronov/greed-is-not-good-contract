@@ -15,10 +15,45 @@ EOF
 mkdir -p "$project/tests"
 cp "$repo/tests/integration/consumer_smoke.gd" "$project/tests/consumer_smoke.gd"
 
-# First editor launch bootstraps links, second imports with all dependencies.
-godot --headless --path "$project" --editor --quit
+# Godot does not enable a newly discovered editor plugin automatically.
+# First launch: Common plugin creates symlinks; second launch: vendor plugin
+# activation uses already-imported addon scripts.
+run_editor() {
+  local phase="$1"
+  shift
+  local log="$project/$phase.log"
+  if ! godot --headless --path "$project" --editor "$@" >"$log" 2>&1; then
+    cat "$log" >&2
+    return 1
+  fi
+  cat "$log"
+  if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:|WARNING:' "$log"; then
+    echo "Godot reported diagnostics during $phase" >&2
+    return 1
+  fi
+}
+run_editor bootstrap --quit
 for addon in ForgeJSONGD gdUnit4 godot_mcp_toolkit; do
   test -L "$project/addons/$addon" || { echo "Missing addon link: $addon" >&2; exit 1; }
 done
-godot --headless --path "$project" --editor --import
+run_editor import --import
+
+# Validate actual editor plugin activation, not merely class indexing.
+python3 - "$project/project.godot" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+content = path.read_text()
+old = 'enabled=PackedStringArray("res://addons/common/plugin.cfg")'
+new = ('enabled=PackedStringArray("res://addons/common/plugin.cfg", '
+       '"res://addons/gdUnit4/plugin.cfg", '
+       '"res://addons/godot_mcp_toolkit/plugin.cfg")')
+if content.count(old) != 1:
+    raise SystemExit("Unexpected consumer editor plugin configuration")
+path.write_text(content.replace(old, new))
+PY
+run_editor vendor-plugins --quit
+grep -F 'Godot MCP Toolkit v' "$project/vendor-plugins.log"
+# GdUnit4 intentionally skips executing its editor plugin in headless mode.
+grep -F 'GdUnit4 is running in a test environment' "$project/vendor-plugins.log"
 godot --headless --path "$project" --script res://tests/consumer_smoke.gd
