@@ -14,12 +14,10 @@ documents; neither requires a consumer repository.
 ## Local prerequisites and targets
 
 Local prerequisites are `uv`, GNU `make`, Godot and `gdformat`/`gdlint` on `PATH`. Override the Godot binary with `GODOT=/path/to/godot` and the
-GDScript tools with `GDFORMAT`/`GDLINT`. The pinned `gdtoolkit` dev
-dependency provides the matching tools in the uv environment created by
-`make prepare`; `source .venv/bin/activate` puts them on `PATH`. uv resolves
-Python from `.python-version` and installs the pinned Python dependencies
-from `uv.lock`; no system installation or explicit `uv python install` is
-required.
+GDScript tools with `GDFORMAT`/`GDLINT`. The toolchain Python (`python3` on PATH, or `TOOLCHAIN_PYTHON`) must already
+provide gdtoolkit and its dependencies. `make prepare` installs only the
+remaining locked project dependencies, excluding toolchain-provided PyYAML
+and colorama. Python checks reuse the toolchain site-packages via PYTHONPATH.
 
 ```sh
 make godot     # formatting, lint, native tests and consumer integration
@@ -56,10 +54,9 @@ on `PATH`. It sets `defaults.run.shell: bash`, caches the uv package cache with
 2. `make prepare`
 3. `make python`
 
-No separate Python or uv installation, no `UV_PYTHON` override and no version
-reading step is used; uv resolves the image's Python from `.python-version`
-and `.python-version` is kept for local parity. No sync or check commands are
-duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
+No separate Python or uv installation is needed. The Makefile selects the
+toolchain interpreter and exposes its installed libraries to the project
+Python environment. No sync or check commands are duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
 `PATH`; `make python` runs the standard pre-commit hooks with the local GDScript hooks skipped,
 so every quick check runs once without duplicate execution. The Python stage
 does not invoke Godot and the Godot stage does not import Python modules.
@@ -91,18 +88,17 @@ editor plugins.
 ## Technical choices and limitations
 
 - **GDScript parsing**: `tests/gdscript.py` uses the public
-  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit, pinned in the
-  dev dependency group) rather than regular expressions. The grammar/node
-  names are coupled to the pinned gdtoolkit release; compatibility is verified
+  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit, provided by the
+  toolchain) rather than regular expressions. The grammar/node
+  names are coupled to the toolchain gdtoolkit release; compatibility is verified
   by parsing every shipped script and every catalog `func` declaration in the
   test suite. A future gdtoolkit upgrade must rerun `make python` and adjust
   only this adapter if the parse tree changes.
 - **Toolchain placement**: `gdformat` and `gdlint` are resolved from `PATH` in
   both the Make targets and the local pre-commit hooks, matching the
-  `godot-ci` image toolchain. The isolated uv project
-  environment is kept for Python test imports and tooling; `gdtoolkit` and
-  `lark` remain dev dependencies because `tests/gdscript.py` imports both
-  directly.
+  `godot-ci` image toolchain. The isolated uv project environment contains only additional test
+  dependencies; gdtoolkit, lark and their dependencies come from the
+  preinstalled toolchain.
 - **Godot reflection**: the native suite uses engine facilities only:
   `Script.get_script_method_list()`, `get_script_signal_list()`,
   `get_script_constant_map()`, `get_global_name()`,
@@ -147,7 +143,5 @@ editor plugins.
 - **Add or change an RPC**: update the catalog entry, the contract script and
   the native probe/expectation; the static Python test, native RPC config check
   and hook dispatch check must all pass.
-- **Change a gdtoolkit version**: update the pinned dev dependency and the
-  matching `PATH` toolchain (image or local gdformat/gdlint) together, rerun
-  `uv lock`, and run `make godot` and `make python` to verify the parser
+- **Change a gdtoolkit version**: update the `PATH` toolchain (image or local gdformat/gdlint), and run `make godot` and `make python` to verify the parser
   adapter against the actual contract syntax.

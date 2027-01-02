@@ -1,6 +1,6 @@
 """Static GDScript analysis through the installed gdtoolkit parser.
 
-The parser comes from the pinned gdtoolkit dev dependency, so the Python
+The parser comes from the preinstalled Godot toolchain, so the Python
 checks use the same grammar and syntax support as gdformat and gdlint instead
 of maintaining handwritten regular expressions for GDScript declarations.
 """
