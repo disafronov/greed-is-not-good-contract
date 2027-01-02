@@ -24,6 +24,7 @@ repos:
         name: gdformat
         language: system
         entry: gdformat --check
+        require_serial: true
         files: '\.gd$'
         exclude: '^vendor/'
       - id: gdlint
