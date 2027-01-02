@@ -28,7 +28,7 @@ jobs:
   lint:
     name: Lint
     if: ${{ !github.event.pull_request.draft }}
-    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && vars.RUNNER_LABEL) || 'ubuntu-latest' }}
     container:
       image: &godot_ci_image ghcr.io/disafronov/godot-ci:1.1.0
     timeout-minutes: 5
@@ -42,7 +42,7 @@ jobs:
   unit_tests:
     name: Unit tests
     needs: lint
-    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && vars.RUNNER_LABEL) || 'ubuntu-latest' }}
     container:
       image: *godot_ci_image
     timeout-minutes: 35
@@ -204,7 +204,7 @@ jobs:
   integration_tests:
     name: Integration tests
     needs: lint
-    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.repository.private && vars.RUNNER_LABEL) || 'ubuntu-latest' }}
     container:
       image: *godot_ci_image
     timeout-minutes: 15
