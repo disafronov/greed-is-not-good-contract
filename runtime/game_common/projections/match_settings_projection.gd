@@ -5,8 +5,8 @@ extends RefCounted
 ## rules reference and the MCP observations. Validation ranges, normalization
 ## and authoritative configuration checks stay on the server.
 
-const FRAGMENT := preload("res://addons/game_common/projections/fragment_projection.gd")
-const PROTOCOL_VALIDATOR := preload("res://addons/game_common/network/protocol_validator.gd")
+const FRAGMENT := preload("res://addons/contract/runtime/game_common/projections/fragment_projection.gd")
+const PROTOCOL_VALIDATOR := preload("res://addons/contract/runtime/game_common/network/protocol_validator.gd")
 
 const SCHEMA_VERSION := 3
 const DEFAULT_DIFFICULTY_SIDES := 6
