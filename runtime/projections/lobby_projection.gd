@@ -6,7 +6,7 @@ extends RefCounted
 ## setting validation and readiness rules in its own state class. No field
 ## identifies an owner, host or administrator.
 
-const LOBBY_CONTRACT := preload("res://addons/common/godot/lobby_contract.gd")
+const LOBBY_CONTRACT := preload("res://addons/common/contract/lobby_contract.gd")
 const MATCH_SETTINGS := preload("res://addons/common/runtime/projections/match_settings_projection.gd")
 const PROTOCOL_VALIDATOR := preload("res://addons/common/runtime/network/protocol_validator.gd")
 const MAX_PLAYERS := 4
