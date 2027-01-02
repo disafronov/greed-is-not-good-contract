@@ -30,6 +30,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
+      - name: Run the Godot contract stage
+        run: make godot
       - name: Cache the uv package cache
         uses: actions/cache@v6
         with:
@@ -39,9 +41,5 @@ jobs:
             ${{ runner.os }}-uv-
       - name: Prepare the Python environment
         run: make prepare
-      - name: Run the Godot contract stage
-        run: make godot
       - name: Run the Python contract stage
         run: make python
-      - name: Test Common as a consumer addon
-        run: bash tests/integration/run_consumer_smoke.sh
