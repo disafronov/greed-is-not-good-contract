@@ -1,10 +1,12 @@
 GODOT ?= godot
 UV ?= uv
+# CI explicitly opts into the disposable image's system Python.
+PYTHON_SYSTEM ?= 0
+ifeq ($(PYTHON_SYSTEM),1)
+UV_RUN ?=
+else
 UV_RUN ?= $(UV) run --no-sync
-# Use the Python interpreter of the preinstalled Godot toolchain on PATH.
-TOOLCHAIN_PYTHON ?= python3
-TOOLCHAIN_SITE = $(shell $(TOOLCHAIN_PYTHON) -c 'import site; print(":".join(site.getsitepackages()))')
-TOOLCHAIN_ENV = PYTHONPATH="$(TOOLCHAIN_SITE)${PYTHONPATH:+:$PYTHONPATH}"
+endif
 # gdformat and gdlint are resolved from PATH, matching the CI image toolchain.
 GDLINT ?= gdlint
 GDFORMAT ?= gdformat
@@ -23,8 +25,11 @@ all:
 
 # Provision the pinned Python environment before the Python stage.
 prepare:
-	$(TOOLCHAIN_PYTHON) -c 'import gdtoolkit, lark, yaml, colorama'
-	$(UV) sync --locked --python "$($(TOOLCHAIN_PYTHON) -c 'import sys; print(sys.executable)')" --no-install-package pyyaml --no-install-package colorama
+ifeq ($(PYTHON_SYSTEM),1)
+	bash -o pipefail -c '$(UV) export --locked --no-emit-project --format requirements-txt | $(UV) pip install --system --break-system-packages --python /usr/bin/python3 -r -'
+else
+	$(UV) sync --locked
+endif
 
 # gdformat, gdlint, native Godot tests and consumer integration.
 godot:
@@ -68,9 +73,9 @@ lint:
 
 # Protocol schema, catalog, vector and static GDScript verification.
 python:
-	$(TOOLCHAIN_ENV) SKIP=gdformat,gdlint $(PRE_COMMIT) run --all-files
-	$(TOOLCHAIN_ENV) $(PYTEST)
+	SKIP=gdformat,gdlint $(PRE_COMMIT) run --all-files
+	$(PYTEST)
 
 # Explicit Git hook installation; never part of prepare.
 install:
-	$(TOOLCHAIN_ENV) $(PRE_COMMIT) install
+	$(PRE_COMMIT) install
