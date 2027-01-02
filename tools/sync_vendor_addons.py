@@ -23,6 +23,9 @@ def main() -> int:
 
     common = Path(__file__).resolve().parent.parent
     project = args.project.resolve()
+    # Refuse an unrelated project or a stale copy of the Common submodule.
+    if (project / "addons" / "common").resolve() != common.resolve():
+        raise ValueError("project must mount this Common checkout at addons/common")
     if not (project / "project.godot").is_file():
         raise ValueError(f"not a Godot project: {project}")
     manifest = json.loads((common / "vendor" / "addons.json").read_text(encoding="utf-8"))
