@@ -12,7 +12,7 @@ extends RefCounted
 ## runs on every Godot target without Python; the pinned contract vectors are
 ## the executable reference in tests.
 
-const FORGE := preload("res://addons/common/runtime/ForgeJSONGD/ForgeJSONGD.gd")
+const FORGE := preload("res://addons/ForgeJSONGD/ForgeJSONGD.gd")
 const SCHEMA_DIR := "res://addons/common/docs/protocol/schemas/"
 
 const SCHEMA_FILES: Array[String] = [
