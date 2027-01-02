@@ -1,0 +1,3 @@
+[submodule "vendor/ForgeJSONGD"]
+	path = vendor/ForgeJSONGD
+	url = https://github.com/EiTaNBaRiBoA/ForgeJSONGD.git
