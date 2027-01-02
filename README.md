@@ -75,7 +75,7 @@ Run from the consumer project root, with Common enabled in `project.godot`:
 
 ```sh
 git submodule update --init --recursive
-godot --headless --editor --path . --quit
+godot --headless --editor --path . --import
 godot --headless --editor --path . --import
 ```
 

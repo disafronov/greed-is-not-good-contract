@@ -8,7 +8,6 @@ func _enter_tree() -> void:
 	if result != OK:
 		push_error("Common: vendor synchronization failed: " + error_string(result))
 		return
-	EditorInterface.get_resource_filesystem().scan.call_deferred()
 
 
 static func sync(project: String, common: String, check_only: bool = false) -> Error:
