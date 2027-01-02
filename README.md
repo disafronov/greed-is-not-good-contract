@@ -11,7 +11,7 @@ path, `addons/contract`. Each pins the commit of a published release.
 
 ```sh
 git submodule add --name contract \
-  https://github.com/disafronov/greed-is-not-good-contract.git addons/contract
+  https://github.com/disafronov/greed-is-not-good-common.git addons/contract
 ```
 
 The shared GDScript declares RPCs and dispatches to consumer hooks. The server owns
