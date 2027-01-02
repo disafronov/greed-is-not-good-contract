@@ -30,8 +30,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: Run the Godot contract stage
-        run: make godot
       - name: Cache the uv package cache
         uses: actions/cache@v6
         with:
@@ -41,5 +39,9 @@ jobs:
             ${{ runner.os }}-uv-
       - name: Prepare the Python environment
         run: make prepare
+      - name: Run static checks
+        run: make lint
+      - name: Run the Godot contract stage
+        run: make godot
       - name: Run the Python contract stage
         run: make python

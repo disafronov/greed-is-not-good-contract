@@ -27,16 +27,17 @@ The distributed game does not need access to GitHub.
 Local prerequisites are `uv`, GNU `make`, Godot, and an existing Python toolchain with gdtoolkit and its dependencies. Use an activated virtual environment locally if isolation is needed. `make prepare` installs only the additional locked test dependencies into the selected Python (`PYTHON`, default `python3`). CI uses the preinstalled toolchain in `godot-ci`.
 
 ```sh
-make godot     # formatting, lint, native tests and consumer integration
 make prepare   # install additional locked test dependencies
+make lint      # pre-commit static checks, including gdformat and gdlint
+make godot     # native tests and consumer integration
 make python    # pytest protocol and static GDScript checks
-make all       # godot, prepare and python, run sequentially
+make all       # prepare, lint, godot and python, run sequentially
 ```
 
 `make install` installs the pre-commit Git hook explicitly and is not part of
 `make prepare`. The hook runs only the quick checks in `.pre-commit-config.yaml`,
-not the full contract suite. The Godot stage runs `gdformat` and `gdlint` from
-`PATH`. The Python tools are a non-packaged uv project; all dependencies live
+not the full contract suite. `make lint` runs the same hooks in CI, including
+`gdformat` and `gdlint` from `PATH`. The Python tools are a non-packaged uv project; all dependencies live
 in the `dev` dependency group. Commit `uv.lock` with any dependency change.
 Godot consumers only use the contract files.
 
@@ -46,7 +47,7 @@ and hook dispatch against independent expectations. The pytest suite validates
 the protocol schemas, the catalog and vector JSON Schemas, normative
 conformance vectors, catalog consistency, version compatibility and static
 GDScript declarations through the gdtoolkit parser. The Contract workflow runs
-the same three `make` stages. See [docs/testing.md](docs/testing.md) for the
+the same four `make` targets. See [docs/testing.md](docs/testing.md) for the
 coverage map, maintenance workflow, technical choices and limitations.
 Consumer integration tests remain in the consumer repositories and exercise
 the actual RPC endpoints, authorization, gameplay and network behavior.
