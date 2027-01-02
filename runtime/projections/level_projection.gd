@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Public level facts projected to clients.
 
-const DECK := preload("res://addons/common/runtime/game_common/projections/deck_projection.gd")
+const DECK := preload("res://addons/common/runtime/projections/deck_projection.gd")
 
 var number := 1
 var gold_cap := 0

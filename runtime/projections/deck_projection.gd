@@ -4,7 +4,7 @@ extends RefCounted
 ## Public deck facts: the draw-pile count, the open discard pile, the initial
 ## kind counts. The ordered draw pile is never projected.
 
-const FRAGMENT := preload("res://addons/common/runtime/game_common/projections/fragment_projection.gd")
+const FRAGMENT := preload("res://addons/common/runtime/projections/fragment_projection.gd")
 
 var draw_count_value := 0
 var discard_pile: Array = []
