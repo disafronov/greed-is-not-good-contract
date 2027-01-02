@@ -5,27 +5,48 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches:
       - main
+      - rc
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: safe.directory
+  GIT_CONFIG_VALUE_0: ${{ github.workspace }}
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  check:
-    name: Schema and Godot binding
-    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-latest' }}
+  lint:
+    name: Lint
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
     container:
-      image: ghcr.io/disafronov/godot-ci:1.1.0
+      image: &godot_ci_image ghcr.io/disafronov/godot-ci:1.1.0
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Run static checks
+        run: make lint
+
+  unit_tests:
+    name: Unit tests
+    needs: lint
+    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
+    container:
+      image: *godot_ci_image
+    timeout-minutes: 35
     env:
-      # The container runs as a different user than the runner that checked out
-      # the workspace; keep Git usable for pre-commit without system changes.
-      GIT_CONFIG_COUNT: "1"
-      GIT_CONFIG_KEY_0: safe.directory
-      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
       NANO_COVERAGE_VERSION: v0.1.2
     steps:
       - uses: actions/checkout@v7
@@ -40,8 +61,6 @@ jobs:
             ${{ runner.os }}-uv-
       - name: Prepare the Python environment
         run: make prepare
-      - name: Run static checks
-        run: make lint
       - name: Cache Nano Coverage release
         uses: actions/cache@v6
         with:
@@ -73,10 +92,8 @@ jobs:
           done
           test -f .cache/nano-coverage-addon/nano_coverage_godot/integrations/gdunit_hook.gd
           test -f .cache/nano-coverage-addon/nano_coverage_godot/nano_coverage_godot.gdextension
-      - name: Run the Godot contract stage
-        run: make godot COVERAGE_ADDON=.cache/nano-coverage-addon/nano_coverage_godot
-      - name: Run the Python contract stage
-        run: make python
+      - name: Run unit and contract tests
+        run: make test COVERAGE_ADDON=.cache/nano-coverage-addon/nano_coverage_godot
       - name: Report coverage
         if: always()
         shell: bash
@@ -183,3 +200,31 @@ jobs:
             coverage-report/
             coverage-html/
           if-no-files-found: warn
+
+  integration_tests:
+    name: Integration tests
+    needs: lint
+    runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
+    container:
+      image: *godot_ci_image
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Run consumer integration
+        run: make test-integration
+
+  verify:
+    name: Schema and Godot binding
+    needs: [lint, unit_tests, integration_tests]
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful checks
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          UNIT_RESULT: ${{ needs.unit_tests.result }}
+          INTEGRATION_RESULT: ${{ needs.integration_tests.result }}
+        run: |
+          test "$LINT_RESULT" = success && test "$UNIT_RESULT" = success && test "$INTEGRATION_RESULT" = success
