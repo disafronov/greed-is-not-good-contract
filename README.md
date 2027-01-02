@@ -69,10 +69,23 @@ plugin once in the consumer's `project.godot` with
 `res://addons/common/plugin.cfg`. On subsequent editor launches it creates
 relative symlinks for missing vendored addons, leaving any existing paths
 untouched. The editor plugin cannot enable itself when merely checked out.
-For clean headless builds, initialize the nested submodules and start the
-headless editor with Common enabled before importing or exporting the project.
-The editor plugin is the only implementation of vendor synchronization.
-A subsequent editor invocation can import resources through the created links.
+### First launch and headless builds
+
+Run from the consumer project root, with Common enabled in `project.godot`:
+
+```sh
+git submodule update --init --recursive
+godot --headless --editor --path . --quit
+godot --headless --editor --path . --import
+```
+
+The first editor invocation bootstraps vendor links. The second imports the
+project with those links already present. Check that the first invocation
+created the links declared in `vendor/addons.json`; do not ignore missing
+links or unrelated startup failures. Run tests or exports only after the
+second invocation succeeds. For interactive use, open the project in Godot
+and reopen it if dependencies were not available during the initial scan.
+The editor plugin is the sole implementation of vendor synchronization.
 
 Existing copied addon folders must be removed deliberately in the consumer
 migration; the synchronizer refuses to overwrite them. On Windows, creating
