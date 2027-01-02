@@ -6,8 +6,8 @@ extends RefCounted
 ## This file defines protocol shapes only; legality and rule validation remain
 ## server-side.
 
-const COMMAND_REJECTION := preload("res://addons/common/runtime/game_common/network/command_rejection.gd")
-const PROTOCOL_VALIDATOR := preload("res://addons/common/runtime/game_common/network/protocol_validator.gd")
+const COMMAND_REJECTION := preload("res://addons/common/runtime/network/command_rejection.gd")
+const PROTOCOL_VALIDATOR := preload("res://addons/common/runtime/network/protocol_validator.gd")
 
 ## Correlation fields carried by one gameplay command request. Additional
 ## command arguments are merged into the same dictionary.

@@ -7,8 +7,8 @@ extends RefCounted
 ## identifies an owner, host or administrator.
 
 const LOBBY_CONTRACT := preload("res://addons/common/godot/lobby_contract.gd")
-const MATCH_SETTINGS := preload("res://addons/common/runtime/game_common/projections/match_settings_projection.gd")
-const PROTOCOL_VALIDATOR := preload("res://addons/common/runtime/game_common/network/protocol_validator.gd")
+const MATCH_SETTINGS := preload("res://addons/common/runtime/projections/match_settings_projection.gd")
+const PROTOCOL_VALIDATOR := preload("res://addons/common/runtime/network/protocol_validator.gd")
 const MAX_PLAYERS := 4
 const MIN_PLAYERS := 4
 ## Longest chat message the session accepts. The server truncates
