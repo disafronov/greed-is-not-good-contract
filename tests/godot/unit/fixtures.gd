@@ -129,7 +129,6 @@ static func table() -> Dictionary:
 				"stress": 0,
 				"stress_limit": 24,
 				"has_key": false,
-				"candle_lit": true,
 				"fall_line": null,
 			},
 			{
@@ -137,7 +136,6 @@ static func table() -> Dictionary:
 				"stress": 1,
 				"stress_limit": 24,
 				"has_key": false,
-				"candle_lit": true,
 				"fall_line": {"area": "line", "side": "north", "index": 0},
 			},
 			{
@@ -145,7 +143,6 @@ static func table() -> Dictionary:
 				"stress": 0,
 				"stress_limit": 24,
 				"has_key": true,
-				"candle_lit": true,
 				"fall_line": null,
 			},
 			{
@@ -153,7 +150,6 @@ static func table() -> Dictionary:
 				"stress": 0,
 				"stress_limit": 24,
 				"has_key": false,
-				"candle_lit": true,
 				"fall_line": null,
 			},
 		],

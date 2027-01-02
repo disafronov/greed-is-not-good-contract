@@ -77,7 +77,6 @@ func test_looter_projection_defaults_and_falling_roundtrip() -> void:
 	assert_int(defaults.stress).is_equal(0)
 	assert_int(defaults.stress_limit).is_equal(0)
 	assert_bool(defaults.has_key).is_false()
-	assert_bool(defaults.candle_lit).is_true()
 	assert_bool(defaults.is_falling()).is_false()
 	(
 		assert_dict(defaults.to_snapshot())
@@ -87,7 +86,6 @@ func test_looter_projection_defaults_and_falling_roundtrip() -> void:
 				"stress": 0,
 				"stress_limit": 0,
 				"has_key": false,
-				"candle_lit": true,
 				"fall_line": null,
 			}
 		)
@@ -100,7 +98,6 @@ func test_looter_projection_defaults_and_falling_roundtrip() -> void:
 				"stress": -2,
 				"stress_limit": -1,
 				"has_key": true,
-				"candle_lit": false,
 				"fall_line": {"area": "line", "side": "east", "index": 2},
 			}
 		)
@@ -109,7 +106,6 @@ func test_looter_projection_defaults_and_falling_roundtrip() -> void:
 	assert_int(falling.stress).is_equal(0)
 	assert_int(falling.stress_limit).is_equal(0)
 	assert_bool(falling.has_key).is_true()
-	assert_bool(falling.candle_lit).is_false()
 	assert_bool(falling.is_falling()).is_true()
 	assert_str(falling.fall_line.key()).is_equal("line:east:2")
 	(
@@ -120,7 +116,6 @@ func test_looter_projection_defaults_and_falling_roundtrip() -> void:
 				"stress": 0,
 				"stress_limit": 0,
 				"has_key": true,
-				"candle_lit": false,
 				"fall_line": {"area": "line", "side": "east", "index": 2},
 			}
 		)
@@ -253,7 +248,6 @@ func test_match_table_projection_empty_defaults_and_looter_filtering() -> void:
 				"stress": 0,
 				"stress_limit": 24,
 				"has_key": false,
-				"candle_lit": true,
 				"fall_line": null,
 			}
 		)

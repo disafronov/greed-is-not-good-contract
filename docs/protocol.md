@@ -447,9 +447,9 @@ six fields are `board`, `looters`, `level`, `turn`, `gold`, `artifacts`.
   fragment kinds; `rotation` is 0..3; `monster` is `""`, `worm` or `abomination`.
 - `looters` has exactly four entries (one per seat color, sorted by color
   string `B`, `G`, `R`, `Y`). Each entry has `color`, `stress >= 0`,
-  `stress_limit >= 0`, `has_key`, `candle_lit` and `fall_line` (`null` or a
-  line position). The spatial position of the pawn lives in the board cell's
-  `occupants`, not in the looter entry.
+  `stress_limit >= 0`, `has_key` and `fall_line` (`null` or a line position).
+  The spatial position of the pawn lives in the board cell's `occupants`, not
+  in the looter entry.
 - `level` has `number >= 1`, `gold_cap >= 0`, `initial_gold_cap >= 0` and
   `deck`. The deck has `draw_count >= 0` (only the size of the ordered draw
   pile), `discard_pile` (fragment array in pile order) and `initial_counts`
@@ -786,23 +786,31 @@ the stored landing position.
 
 ### Migration to schema version 4
 
-Schema version `4` is a breaking rename of the per-seat pawn entry; it does not
-change gameplay rules or any other wire field. Historical names are recorded
-here only for migration: the former `prisoners` array (schema definition
-`prisoner`, Godot type `PrisonerProjection`, and `MatchTableProjection.prisoners`
-/ `prisoner(color)`) is now `looters` (schema definition `looter`, Godot type
-`LooterProjection`, and `MatchTableProjection.looters` / `looter(color)`).
+Schema version `4` makes two breaking changes to the per-seat table entry: the
+rename described below and the removal of the legacy `candle_lit` boolean.
+Illumination mechanics remain downstream and are not part of this contract. It
+does not change gameplay rules or any other wire field. Historical names are
+recorded here only for migration: the former `prisoners` array (schema
+definition `prisoner`, Godot type `PrisonerProjection`, and
+`MatchTableProjection.prisoners` / `prisoner(color)`) is now `looters` (schema
+definition `looter`, Godot type `LooterProjection`, and
+`MatchTableProjection.looters` / `looter(color)`), and the former `candle_lit`
+boolean is removed.
 
 - Clients MUST send `protocol_version = 4` in `request_join`, read
-  `table.looters`, and use `LooterProjection` and the renamed
-  `MatchTableProjection` accessors. Snapshots with any other `schema_version`,
-  including every version `3` snapshot, are rejected by the strict validator.
+  `table.looters`, use `LooterProjection` and the renamed
+  `MatchTableProjection` accessors, and omit `candle_lit` from looter
+  projections. Snapshots with any other `schema_version`, including every
+  version `3` snapshot, or with a legacy `candle_lit` field are rejected by the
+  strict validator.
 - Servers MUST emit `schema_version = 4` in lobby, match settings and match
-  snapshots, emit the table field as `looters`, and answer `request_join` with
-  `reject_join` code `unsupported_version` when a client sends
-  `protocol_version = 3` or any other value other than `4`.
-- Client and Server MUST be upgraded together; mixed schema versions are
-  rejected explicitly and never reinterpreted.
+  snapshots, emit the table field as `looters` without `candle_lit`, and answer
+  `request_join` with `reject_join` code `unsupported_version` when a client
+  sends `protocol_version = 3` or any other value other than `4`.
+- Client and Server MUST be upgraded together through the existing contract
+  release process by updating the pinned `common` submodule to the published
+  release that carries schema version `4`; mixed schema versions are rejected
+  explicitly and never reinterpreted.
 
 ## Pinned enum wire values
 

@@ -50,20 +50,12 @@
     "looter": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "color",
-        "stress",
-        "stress_limit",
-        "has_key",
-        "candle_lit",
-        "fall_line"
-      ],
+      "required": ["color", "stress", "stress_limit", "has_key", "fall_line"],
       "properties": {
         "color": {"$ref": "common.schema.json#/$defs/color"},
         "stress": {"type": "integer", "minimum": 0},
         "stress_limit": {"type": "integer", "minimum": 0},
         "has_key": {"type": "boolean"},
-        "candle_lit": {"type": "boolean"},
         "fall_line": {
           "oneOf": [
             {"type": "null"},
