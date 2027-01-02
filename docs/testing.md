@@ -4,8 +4,8 @@ The contract repository is a non-packaged Python/uv tooling project with three
 verification stages, all driven by shared `make` targets:
 
 - **Lint stage (`make lint`)** — pre-commit static checks, including `gdformat --check` and `gdlint` from `PATH` over first-party scripts.
-- **Godot stage (`make godot`)** — vendor bootstrap, headless project import, native contract tests, consumer script loading and vendored GdUnit4 unit tests in the same temporary project.
-- **Python stage (`make python`)** — pytest schema, meta-schema, reference,
+- **Godot unit stage (`make godot-unit`, called by `make test`)** — vendor bootstrap, headless import, native contract and GdUnit4 tests in a temporary project. `make test-integration` independently checks consumer bootstrap and script loading.
+- **Python stage (`make python`, called by `make test`)** — pytest schema, meta-schema, reference,
   catalog, vector, static GDScript and export-validation tool verification.
 
 All stages observe only this contract repository and the published protocol
@@ -13,23 +13,23 @@ documents; neither requires a consumer repository.
 
 ## Local prerequisites and targets
 
-Local prerequisites are `uv`, GNU `make`, Godot and an existing Python toolchain with gdtoolkit and its dependencies, including `gdformat` and `gdlint` on PATH. Override the interpreter with `PYTHON`, or activate a local virtual environment containing the toolchain. `make prepare` installs only the additional locked test dependencies into that interpreter. CI uses the same commands in the disposable `godot-ci` image.
+Local prerequisites are `uv`, GNU `make`, Godot and an existing Python toolchain with gdtoolkit, pre-commit and their dependencies, including `gdformat` and `gdlint` on PATH. Override the interpreter with `PYTHON`, or activate a local virtual environment containing the toolchain. `make prepare` installs only the additional locked test dependencies into that interpreter. CI uses the same commands in the disposable `godot-ci` image.
 
 ```sh
 make prepare   # install additional locked test dependencies
 make lint      # pre-commit static checks, including gdformat and gdlint
-make godot     # native tests, GdUnit4 unit tests and consumer integration
-make python    # pytest protocol and static GDScript checks
-make all       # prepare, lint, godot and python, run sequentially
+make test      # native and GdUnit4 unit tests, plus pytest contract checks
+make test-integration # consumer bootstrap and script loading
+make check     # prepare, lint, test and test-integration, sequentially
 ```
 
-`make all` invokes each stage in order even when `make -j` is used. The lint stage runs the same pre-commit hooks as local commits, including `gdformat` and `gdlint` from `PATH`.
+`make check` (also `make all`) invokes each stage in order even when `make -j` is used. The lint stage runs the same pre-commit hooks as local commits, including `gdformat` and `gdlint` from `PATH`.
 
 Git hook installation is explicit and separate from `make prepare`:
 
 ```sh
 make prepare
-make install   # python3 -m pre_commit install
+make install   # pre-commit install
 ```
 
 The installed pre-commit hook runs the quick hooks only: standard
@@ -41,12 +41,7 @@ It does not run schema, vector or native Godot suites.
 The Contract workflow uses the existing `godot-ci` image as the complete
 toolchain: Godot, uv, system Python and gdformat/gdlint
 on `PATH`. It sets `defaults.run.shell: bash`, caches the uv package cache with
-`actions/cache` before dependency preparation. The sequential make steps are:
-
-1. `make prepare`
-2. `make lint`
-3. `make godot`
-4. `make python`
+`actions/cache` before dependency preparation. Lint runs `make lint`; after it succeeds, the unit job runs `make prepare` and `make test`, while the integration job runs `make test-integration`. The final check requires all three jobs to succeed.
 
 No separate Python or uv installation is needed. The Makefile streams locked requirements into `uv pip install` in system mode, without a second virtual environment. No sync or check commands are duplicated in YAML. In CI, `make lint` runs all pre-commit hooks; `make python` runs pytest only. The Python stage
 does not invoke Godot and the Godot stage does not import Python modules.
@@ -68,7 +63,7 @@ CI also downloads the pinned Nano Coverage release `v0.1.2` from
 `disafronov/nano-coverage-godot` (cached by version), copies its addon into the
 temporary consumer project and enables its GdUnit4 session hook. The upstream
 latest release predates the merged upstream PR #6, so this pinned fork release
-stays until a suitable upstream release exists. `make godot` runs the same
+stays until a suitable upstream release exists. `make test` runs the same
 tests locally and in CI; when CI passes `COVERAGE_ADDON`, it copies the
 generated LCOV report to `coverage-report/` instead of discarding it with the
 temporary project. Coverage is informational: there is no threshold or
@@ -151,7 +146,7 @@ separate Godot process exercised by the Godot stage test.
   gate the build. In-memory instrumentation covers scripts loaded by the
   GdUnit4 runner, not code paths exercised in subprocesses or the separate
   native contract process; constants-only scripts have no line records.
-  `make godot` with an optional local `COVERAGE_ADDON` path produces the same
+  `make test` with an optional local `COVERAGE_ADDON` path produces the same
   LCOV report locally.
 - **Scope**: consumer-owned authorization, seating, gameplay rules, state
   application, real network transport and end-to-end RPC integration remain

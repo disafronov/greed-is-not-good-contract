@@ -6,28 +6,41 @@ PYTHON ?= python3
 GDFORMAT ?= gdformat
 # Only first-party GDScript; never traverse vendored upstream submodules.
 GDSCRIPT_PATHS := contract runtime vendor.gd tests/godot/test_contract.gd $(wildcard tests/godot/unit/*.gd) tests/integration/consumer_smoke.gd tools/export_validation/list_pck_files.gd
-PRE_COMMIT ?= $(PYTHON) -m pre_commit
+PRE_COMMIT ?= pre-commit
 PYTEST ?= $(PYTHON) -m pytest
 # Optional Nano Coverage addon supplied by CI. When present, the Godot unit
 # stage enables its GdUnit4 session hook and keeps the generated LCOV report.
 COVERAGE_ADDON ?=
 COVERAGE_REPORT_DIR ?= coverage-report
 
-.PHONY: all prepare godot python format format-check lint install
+.PHONY: all check prepare test test-integration godot godot-unit python format format-check lint install
 
-# The four stages run sequentially even under parallel make.
-all:
+# Keep the full local check sequential even under parallel make.
+all: check
+
+check:
 	$(MAKE) prepare
 	$(MAKE) lint
-	$(MAKE) godot
+	$(MAKE) test
+	$(MAKE) test-integration
+
+# Compatibility entry point for existing consumers and migration work.
+godot:
+	$(MAKE) godot-unit
+	$(MAKE) test-integration
+
+test:
+	$(MAKE) godot-unit
 	$(MAKE) python
 
 # Provision the pinned Python environment before verification.
 prepare:
 	bash -o pipefail -c '$(UV) export --locked --no-emit-project --format requirements-txt | $(UV) pip install --system --break-system-packages --python "$(PYTHON)" -r -'
 
-# Native Godot tests, GdUnit4 unit tests and consumer integration.
-godot:
+# Both stages use the same temporary consumer-project bootstrap.
+godot-unit: TEST_STAGE = unit
+test-integration: TEST_STAGE = integration
+godot-unit test-integration:
 	@set -eu; \
 	project=$$(mktemp -d); \
 	trap 'rm -rf "$$project"' EXIT; \
@@ -39,7 +52,7 @@ godot:
 		'config/features=PackedStringArray("GL Compatibility")' '' '[rendering]' \
 		'renderer/rendering_method="gl_compatibility"' \
 		'renderer/rendering_method.mobile="gl_compatibility"' > "$$project/project.godot"; \
-	if [ -n "$(COVERAGE_ADDON)" ]; then \
+	if [ "$(TEST_STAGE)" = unit ] && [ -n "$(COVERAGE_ADDON)" ]; then \
 		cp -a "$(COVERAGE_ADDON)" "$$project/addons/nano_coverage_godot"; \
 		printf '%s\n' '' '[gdunit4]' '' \
 			'hooks/session_hooks=Dictionary[String, bool]({' \
@@ -69,8 +82,11 @@ godot:
 	}; \
 	run_godot vendor --script res://addons/common/vendor.gd; \
 	run_godot import --editor --import; \
+	if [ "$(TEST_STAGE)" = integration ]; then \
+		run_godot consumer-script-loading --script res://tests/consumer_smoke.gd; \
+		exit 0; \
+	fi; \
 	run_godot contract-tests --script res://tests/test_contract.gd; \
-	run_godot consumer-script-loading --script res://tests/consumer_smoke.gd; \
 	unit_status=0; \
 	run_godot unit-tests -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -c -a res://tests/unit/ || unit_status=$$?; \
 	copy_coverage; \
