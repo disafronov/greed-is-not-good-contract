@@ -5,7 +5,7 @@ UV_RUN ?= $(UV) run --no-sync
 GDLINT ?= gdlint
 GDFORMAT ?= gdformat
 # Only first-party GDScript; never traverse vendored upstream submodules.
-GDSCRIPT_PATHS := contract runtime plugin.gd vendor_sync.gd sync.gd tests/godot/test_contract.gd tests/integration/consumer_smoke.gd tools/export_validation/list_pck_files.gd
+GDSCRIPT_PATHS := contract runtime vendor.gd tests/godot/test_contract.gd tests/integration/consumer_smoke.gd tools/export_validation/list_pck_files.gd
 PRE_COMMIT ?= $(UV_RUN) pre-commit
 PYTEST ?= $(UV_RUN) pytest
 
