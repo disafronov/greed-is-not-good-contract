@@ -59,9 +59,10 @@ the actual RPC endpoints, authorization, gameplay and network behavior.
 ## Shared Godot vendor addons
 
 Common pins upstream Git submodules under `vendor/` (currently ForgeJSONGD
-5.1.3 and gdUnit4 6.2.1). The manifest `vendor/addons.json` is the only
+5.1.3, gdUnit4 6.2.1 and Godot MCP Toolkit 1.1.2). The manifest `vendor/addons.json` is the only
 mapping from nested upstream `addons/` directories to a consumer's root
-`addons/` paths; the client-only Godot MCP Toolkit is not managed here.
+`addons/` paths. Godot MCP Toolkit is an editor development dependency;
+the client-specific gameplay MCP server is not managed here.
 
 Consumers mount this repository as `addons/common` and recursively initialize
 submodules (`git submodule update --init --recursive`). Enable the Common editor
@@ -90,4 +91,4 @@ The editor plugin is the sole implementation of vendor synchronization.
 Existing copied addon folders must be removed deliberately in the consumer
 migration; the synchronizer refuses to overwrite them. On Windows, creating
 symlinks may require Developer Mode or elevation. Never include development-only
-gdUnit4 in a game export; ForgeJSONGD is required by runtime wire validation.
+gdUnit4 or Godot MCP Toolkit in a game export; ForgeJSONGD is required by runtime wire validation.

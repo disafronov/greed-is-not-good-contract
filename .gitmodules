@@ -4,3 +4,6 @@
 [submodule "vendor/gdUnit4"]
 	path = vendor/gdUnit4
 	url = https://github.com/godot-gdunit-labs/gdUnit4.git
+[submodule "vendor/godot-mcp-toolkit"]
+	path = vendor/godot-mcp-toolkit
+	url = https://github.com/NPGameDev/godot-mcp-toolkit.git

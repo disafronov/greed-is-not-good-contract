@@ -8,6 +8,10 @@
     {
       "source": "vendor/gdUnit4/addons/gdUnit4",
       "target": "addons/gdUnit4"
+    },
+    {
+      "source": "vendor/godot-mcp-toolkit/addons/godot_mcp_toolkit",
+      "target": "addons/godot_mcp_toolkit"
     }
   ]
 }
