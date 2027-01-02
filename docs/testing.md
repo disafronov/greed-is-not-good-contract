@@ -5,7 +5,7 @@ verification stages, both driven by shared `make` targets:
 
 - **Godot stage (`make godot`)** — `gdformat --check` and `gdlint` from `PATH`
   over first-party scripts, vendor bootstrap, headless project import, native Godot tests and isolated consumer integration in the same temporary project.
-- **Python stage (`make python`)** — standard pre-commit quick hooks and pytest schema, meta-schema, reference,
+- **Python stage (`make python`)** — pytest schema, meta-schema, reference,
   catalog, vector and static GDScript verification.
 
 Both stages observe only this contract repository and the published protocol
@@ -22,9 +22,7 @@ make python    # python3 -m pytest
 make all       # godot, then prepare, then python
 ```
 
-`make all` invokes each stage in order even when `make -j` is used. The first
-`make python` provisions pre-commit's standard hook environment on demand from
-`.pre-commit-config.yaml`; subsequent runs reuse it. The Godot stage calls `gdformat` and `gdlint` from `PATH`. Neither tool is registered as a pre-commit hook.
+`make all` invokes each stage in order even when `make -j` is used. Pre-commit is used only for local Git hooks. The Godot stage calls `gdformat` and `gdlint` from `PATH`. Neither tool is registered as a pre-commit hook.
 
 Git hook installation is explicit and separate from `make prepare`:
 
@@ -49,7 +47,7 @@ on `PATH`. It sets `defaults.run.shell: bash`, caches the uv package cache with
 3. `make python`
 
 No separate Python or uv installation is needed. The Makefile streams locked requirements into `uv pip install` in system mode, without a second virtual environment. No sync or check commands are duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
-`PATH`; `make python` runs the standard pre-commit hooks and pytest. The Python stage
+`PATH`; `make python` runs pytest only. The Python stage
 does not invoke Godot and the Godot stage does not import Python modules.
 
 The Makefile creates and cleans up the temporary consumer, initializes it with
@@ -69,7 +67,7 @@ editor plugins.
 | Signals and method surface | Godot stage | Native reflection checks the exact signal arguments and the complete method surface (RPC methods, hooks and `_rpc_sender_id`) with argument types, defaults and return types. |
 | RPC declarations and behavior | Godot stage | `Script.get_rpc_config()` verifies the engine-parsed `@rpc` mode, transfer mode, local-call setting and channel for every endpoint; probe subclasses verify hook dispatch and argument forwarding for all 13 endpoints, including `request_join` default and explicit protocol versions. |
 | GDScript formatting and lint | Godot stage | `gdformat --check` and `gdlint` from `PATH` exclusively in the Godot stage. |
-| Quick JSON/YAML/TOML and Git hygiene | Python stage | `pre-commit-hooks` standard hooks configured in `.pre-commit-config.yaml`, run on commit and in CI by `make python`. |
+| Quick JSON/YAML/TOML and Git hygiene | Local Git hook | `pre-commit-hooks` standard hooks configured in `.pre-commit-config.yaml`, run locally on commit. |
 | All 11 protocol schemas | Python stage | `tests/test_protocol_schemas.py`: exact schema inventory, draft 2020-12 validity, original source metadata validated before a synthetic registry `$id` is assigned, local `$ref` resolution, every common definition and enum with positive, negative and boundary cases. |
 | Catalog and vector JSON Schemas | Python stage | `tests/test_catalog_vector_schemas.py`: `docs/protocol/vectors/catalog.schema.json` and `vectors.schema.json` are valid Draft 2020-12 schemas, accept the real documents and reject malformed mutations. |
 | Normative conformance vectors | Python stage | `tests/test_conformance_vectors.py`: every vector is materialized from its base and merge patch (or own payload), checked against its category schema and normative outcome, and after structural acceptance against the documented payload-local semantic invariants including positive vectors; the semantic-only allowlist is pinned and every named rule is exercised in both directions. No fixed vector/ref count is asserted. |
