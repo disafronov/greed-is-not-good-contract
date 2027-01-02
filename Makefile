@@ -64,7 +64,7 @@ lint:
 
 # Protocol schema, catalog, vector and static GDScript verification.
 python:
-	SKIP=gdformat,gdlint $(PRE_COMMIT) run --all-files
+	$(PRE_COMMIT) run --all-files
 	$(PYTEST)
 
 # Explicit Git hook installation; never part of prepare.
