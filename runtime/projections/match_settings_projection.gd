@@ -8,7 +8,7 @@ extends RefCounted
 const FRAGMENT := preload("res://addons/common/runtime/projections/fragment_projection.gd")
 const PROTOCOL_VALIDATOR := preload("res://addons/common/runtime/network/protocol_validator.gd")
 
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
 const DEFAULT_DIFFICULTY_SIDES := 6
 const SUPPORTED_DIFFICULTY_SIDES := [4, 6, 8, 10, 12, 20]
 const UNCONFIGURED_VICTORY_TARGET := -1

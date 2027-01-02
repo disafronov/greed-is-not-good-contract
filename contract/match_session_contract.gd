@@ -17,7 +17,7 @@ signal snapshot_rejected(reason: String)
 signal command_outcome(request_id: int, outcome: StringName, result: Dictionary)
 
 const NETWORK_PATHS := preload("network_paths.gd")
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
 
 const SNAPSHOT_FIELDS: Array[String] = [
 	"schema_version",

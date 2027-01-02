@@ -1,6 +1,6 @@
 # Greed Is (Not) Good protocol contract
 
-This package contains the version 3 [client/server protocol](docs/protocol.md),
+This package contains the version 4 [client/server protocol](docs/protocol.md),
 Draft 2020-12 schemas, conformance vectors and shared Godot RPC bindings.
 The normative baseline comes from monorepo PR #236. The contract release tag
 identifies the published files and the wire version identifies message

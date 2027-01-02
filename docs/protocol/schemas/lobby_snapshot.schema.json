@@ -16,7 +16,7 @@
     "locked_options"
   ],
   "properties": {
-    "schema_version": {"const": 3},
+    "schema_version": {"const": 4},
     "revision": {"type": "integer", "minimum": 0},
     "config_revision": {"type": "integer", "minimum": 0},
     "lobby_cycle": {"type": "integer", "minimum": 0},

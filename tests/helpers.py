@@ -209,7 +209,7 @@ EXPECTED_CHAT_ENTRY_FIELDS = [
 EXPECTED_SEAT_FIELDS = ["peer_id", "color", "player_name"]
 EXPECTED_TABLE_SNAPSHOT_FIELDS = [
     "board",
-    "prisoners",
+    "looters",
     "level",
     "turn",
     "gold",

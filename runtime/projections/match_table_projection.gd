@@ -8,10 +8,10 @@ extends RefCounted
 const BOARD := preload("res://addons/common/runtime/projections/board_projection.gd")
 const LEVEL := preload("res://addons/common/runtime/projections/level_projection.gd")
 const TURN := preload("res://addons/common/runtime/projections/turn_projection.gd")
-const PRISONER := preload("res://addons/common/runtime/projections/prisoner_projection.gd")
+const LOOTER := preload("res://addons/common/runtime/projections/looter_projection.gd")
 
 var board: RefCounted = BOARD.new()
-var prisoners: Dictionary = {}
+var looters: Dictionary = {}
 var level: RefCounted = LEVEL.new()
 var turn: RefCounted = TURN.new()
 var gold := 0
@@ -30,15 +30,15 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	turn = TURN.from_snapshot(Dictionary(snapshot.get("turn", {})))
 	gold = maxi(0, int(snapshot.get("gold", 0)))
 	artifacts = maxi(0, int(snapshot.get("artifacts", 0)))
-	prisoners.clear()
-	for prisoner_snapshot: Variant in snapshot.get("prisoners", []):
-		var current = PRISONER.from_snapshot(Dictionary(prisoner_snapshot))
+	looters.clear()
+	for looter_snapshot: Variant in snapshot.get("looters", []):
+		var current = LOOTER.from_snapshot(Dictionary(looter_snapshot))
 		if not current.color.is_empty():
-			prisoners[current.color] = current
+			looters[current.color] = current
 
 
-func prisoner(color: StringName) -> Variant:
-	return prisoners.get(color)
+func looter(color: StringName) -> Variant:
+	return looters.get(color)
 
 
 func artifacts_total() -> int:
@@ -47,15 +47,15 @@ func artifacts_total() -> int:
 
 func to_snapshot() -> Dictionary:
 	var colors: Array[String] = []
-	for color: StringName in prisoners:
+	for color: StringName in looters:
 		colors.append(str(color))
 	colors.sort()
-	var prisoner_snapshots: Array[Dictionary] = []
+	var looter_snapshots: Array[Dictionary] = []
 	for color: String in colors:
-		prisoner_snapshots.append(prisoners[StringName(color)].to_snapshot())
+		looter_snapshots.append(looters[StringName(color)].to_snapshot())
 	return {
 		"board": board.to_snapshot(),
-		"prisoners": prisoner_snapshots,
+		"looters": looter_snapshots,
 		"level": level.to_snapshot(),
 		"turn": turn.to_snapshot(),
 		"gold": gold,

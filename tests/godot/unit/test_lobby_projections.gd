@@ -11,7 +11,7 @@ const Fixtures := preload("res://tests/unit/fixtures.gd")
 
 func _threat_settings() -> Dictionary:
 	return {
-		"schema_version": 3,
+		"schema_version": 4,
 		"difficulty_sides": 12,
 		"fragile_t": true,
 		"victory_artifact_target": 3,

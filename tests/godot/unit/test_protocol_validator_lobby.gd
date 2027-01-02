@@ -29,7 +29,7 @@ func test_lobby_snapshot_rejects_schema_and_binding_violations() -> void:
 	snapshot.erase("schema_version")
 	_expect_error(ProtocolValidator.validate_lobby_snapshot(snapshot), "invalid lobby snapshot")
 	snapshot = Fixtures.lobby_snapshot()
-	snapshot["schema_version"] = 2
+	snapshot["schema_version"] = 3
 	_expect_error(ProtocolValidator.validate_lobby_snapshot(snapshot), "invalid lobby snapshot")
 	snapshot = Fixtures.lobby_snapshot()
 	snapshot["revision"] = 7.0
@@ -90,7 +90,7 @@ func test_match_settings_rejects_schema_errors_and_legacy_options() -> void:
 	settings["mod_enabled"] = true
 	_expect_error(ProtocolValidator.validate_match_settings(settings), "invalid match settings")
 	settings = Fixtures.match_settings()
-	settings["schema_version"] = 2
+	settings["schema_version"] = 3
 	_expect_error(ProtocolValidator.validate_match_settings(settings), "invalid match settings")
 	settings = Fixtures.match_settings()
 	settings["victory_artifact_target"] = 1.0

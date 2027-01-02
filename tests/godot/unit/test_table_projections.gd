@@ -1,12 +1,10 @@
 extends GdUnitTestSuite
 
-## Unit tests for table, level, deck, prisoner and turn projections.
+## Unit tests for table, level, deck, looter and turn projections.
 
 const LevelProjection := preload("res://addons/common/runtime/projections/level_projection.gd")
 const DeckProjection := preload("res://addons/common/runtime/projections/deck_projection.gd")
-const PrisonerProjection := preload(
-	"res://addons/common/runtime/projections/prisoner_projection.gd"
-)
+const LooterProjection := preload("res://addons/common/runtime/projections/looter_projection.gd")
 const TurnProjection := preload("res://addons/common/runtime/projections/turn_projection.gd")
 const MatchTableProjection := preload(
 	"res://addons/common/runtime/projections/match_table_projection.gd"
@@ -73,8 +71,8 @@ func test_deck_projection_normalizes_discard_and_initial_counts() -> void:
 	)
 
 
-func test_prisoner_projection_defaults_and_falling_roundtrip() -> void:
-	var defaults := PrisonerProjection.new()
+func test_looter_projection_defaults_and_falling_roundtrip() -> void:
+	var defaults := LooterProjection.new()
 	assert_str(str(defaults.color)).is_equal("")
 	assert_int(defaults.stress).is_equal(0)
 	assert_int(defaults.stress_limit).is_equal(0)
@@ -95,7 +93,7 @@ func test_prisoner_projection_defaults_and_falling_roundtrip() -> void:
 		)
 	)
 	var falling := (
-		PrisonerProjection
+		LooterProjection
 		. from_snapshot(
 			{
 				"color": "G",
@@ -223,12 +221,12 @@ func test_match_table_projection_roundtrips_table_and_lookup() -> void:
 	var projection := MatchTableProjection.from_snapshot(table)
 	assert_int(projection.gold).is_equal(0)
 	assert_int(projection.artifacts_total()).is_equal(0)
-	assert_object(projection.prisoner(&"R")).is_not_null()
-	assert_bool(projection.prisoner(&"R").has_key).is_true()
-	assert_object(projection.prisoner(&"G")).is_not_null()
-	assert_bool(projection.prisoner(&"G").is_falling()).is_true()
-	assert_object(projection.prisoner(&"B")).is_not_null()
-	assert_object(projection.prisoner(&"X")).is_null()
+	assert_object(projection.looter(&"R")).is_not_null()
+	assert_bool(projection.looter(&"R").has_key).is_true()
+	assert_object(projection.looter(&"G")).is_not_null()
+	assert_bool(projection.looter(&"G").is_falling()).is_true()
+	assert_object(projection.looter(&"B")).is_not_null()
+	assert_object(projection.looter(&"X")).is_null()
 	var cell = projection.board.cell_at({"area": "cell", "row": 0, "column": 0})
 	assert_object(cell).is_not_null()
 	assert_str(str(cell.tile.kind)).is_equal("start")
@@ -237,18 +235,18 @@ func test_match_table_projection_roundtrips_table_and_lookup() -> void:
 	assert_dict(projection.to_snapshot()).is_equal(table)
 
 
-func test_match_table_projection_empty_defaults_and_prisoner_filtering() -> void:
+func test_match_table_projection_empty_defaults_and_looter_filtering() -> void:
 	var empty := MatchTableProjection.from_snapshot({})
 	assert_int(empty.gold).is_equal(0)
 	assert_int(empty.artifacts_total()).is_equal(0)
-	assert_object(empty.prisoner(&"R")).is_null()
-	assert_array(empty.to_snapshot()["prisoners"]).is_empty()
+	assert_object(empty.looter(&"R")).is_null()
+	assert_array(empty.to_snapshot()["looters"]).is_empty()
 	assert_dict(empty.board.to_snapshot()).is_equal({"cells": []})
 
 	var source := Fixtures.table()
-	source["prisoners"].reverse()
+	source["looters"].reverse()
 	(
-		source["prisoners"]
+		source["looters"]
 		. append(
 			{
 				"color": "",
@@ -263,9 +261,9 @@ func test_match_table_projection_empty_defaults_and_prisoner_filtering() -> void
 	source["gold"] = 4
 	source["artifacts"] = 2
 	var projection := MatchTableProjection.from_snapshot(source)
-	assert_object(projection.prisoner(&"")).is_null()
+	assert_object(projection.looter(&"")).is_null()
 	assert_int(projection.artifacts_total()).is_equal(2)
 	var colors: Array = []
-	for prisoner: Variant in projection.to_snapshot()["prisoners"]:
-		colors.append(prisoner["color"])
+	for looter: Variant in projection.to_snapshot()["looters"]:
+		colors.append(looter["color"])
 	assert_array(colors).is_equal(["B", "G", "R", "Y"])
