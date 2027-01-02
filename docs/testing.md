@@ -13,13 +13,12 @@ documents; neither requires a consumer repository.
 
 ## Local prerequisites and targets
 
-Local prerequisites are `uv`, GNU `make`, Godot and `gdformat`/`gdlint` on `PATH`. Override the Godot binary with `GODOT=/path/to/godot` and the
-GDScript tools with `GDFORMAT`/`GDLINT`. Locally, `make prepare` uses `uv sync --locked` to provision the complete project environment. Activate `.venv` to use its GDScript tools. CI sets `PYTHON_SYSTEM=1` to install the same locked dependencies into the disposable image's system Python, reusing matching installed packages.
+Local prerequisites are `uv`, GNU `make`, Godot and an existing Python toolchain with gdtoolkit and its dependencies, including `gdformat` and `gdlint` on PATH. Override the interpreter with `PYTHON`, or activate a local virtual environment containing the toolchain. `make prepare` installs only the additional locked test dependencies into that interpreter. CI uses the same commands in the disposable `godot-ci` image.
 
 ```sh
 make godot     # formatting, lint, native tests and consumer integration
-make prepare   # uv sync --locked
-make python    # uv run --no-sync pytest
+make prepare   # install additional locked test dependencies
+make python    # python3 -m pytest
 make all       # godot, then prepare, then python
 ```
 
@@ -31,7 +30,7 @@ Git hook installation is explicit and separate from `make prepare`:
 
 ```sh
 make prepare
-make install   # uv run --no-sync pre-commit install
+make install   # python3 -m pre_commit install
 ```
 
 The installed pre-commit hook runs the quick hooks only: standard
@@ -83,7 +82,7 @@ editor plugins.
 ## Technical choices and limitations
 
 - **GDScript parsing**: `tests/gdscript.py` uses the public
-  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit, declared in the project lock) rather than regular expressions. The grammar/node
+  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit, provided by the toolchain) rather than regular expressions. The grammar/node
   names are coupled to the toolchain gdtoolkit release; compatibility is verified
   by parsing every shipped script and every catalog `func` declaration in the
   test suite. A future gdtoolkit upgrade must rerun `make python` and adjust
