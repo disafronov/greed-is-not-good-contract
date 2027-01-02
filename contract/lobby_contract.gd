@@ -13,7 +13,7 @@ signal rejected(reason: String)
 const NETWORK_PATHS := preload("network_paths.gd")
 ## Protocol/snapshot schema. Standalone data from an older incompatible
 ## ruleset/protocol is rejected explicitly before state mutation (SR-GEN-6).
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
 ## Difficulty die sizes the lobby contract exposes (SR-GEN-3).
 const DIFFICULTY_SIDES: Array[int] = [4, 6, 8, 10, 12, 20]
 

@@ -49,7 +49,7 @@ Machine-readable material lives next to this file:
   `TYPE_INT` and the strict validator rejects every other Variant type,
   including an integral float, for every snapshot, command and result field.
 - A field listed as optional MUST be absent when it has no value. The protocol
-  never uses `null` for an optional field except `prisoner.fall_line`, which is
+  never uses `null` for an optional field except `looter.fall_line`, which is
   explicitly `null` or a line position.
 - Unknown top-level envelope fields are forbidden. Underscore-prefixed fields
   (`_actor`, `_auto`) and any other server-internal field MUST NOT be sent by a
@@ -227,14 +227,14 @@ targets, command argument shapes and `availableAction`.
 
 | Schema | Used by | Root shape |
 | --- | --- | --- |
-| `match_settings.schema.json` | `lobby_snapshot.match_config`, `MatchConfig` | Object, five fields, `schema_version = 3`. |
-| `lobby_snapshot.schema.json` | `apply_lobby_snapshot` argument | Exact nine-field object, `schema_version = 3`. |
+| `match_settings.schema.json` | `lobby_snapshot.match_config`, `MatchConfig` | Object, five fields, `schema_version = 4`. |
+| `lobby_snapshot.schema.json` | `apply_lobby_snapshot` argument | Exact nine-field object, `schema_version = 4`. |
 | `chat_entry.schema.json` | One item of the chat journal | Exact six-field object. |
 | `chat_journal.schema.json` | `apply_chat` argument | Array of at most fifty entries. |
 | `seat.schema.json` | One item of `match_snapshot.seats` | Exact three-field object. |
-| `table_snapshot.schema.json` | `match_snapshot.table` | Open table object: board, prisoners, level, turn, gold, artifacts. |
+| `table_snapshot.schema.json` | `match_snapshot.table` | Open table object: board, looters, level, turn, gold, artifacts. |
 | `match_control.schema.json` | `match_snapshot.control` | Recipient-filtered control with thirty-six required and two optional keys. |
-| `match_snapshot.schema.json` | `apply_snapshot` argument | Exact eight-field object, `schema_version = 3`. |
+| `match_snapshot.schema.json` | `apply_snapshot` argument | Exact eight-field object, `schema_version = 4`. |
 | `command_request.schema.json` | `submit_command` argument | Flat command envelope, one of twenty kind variants. |
 | `command_result.schema.json` | `command_result` argument | Exact seven-field acknowledgement. |
 
@@ -248,7 +248,7 @@ shape is `docs/protocol/schemas/lobby_snapshot.schema.json`.
 
 | Field | Type | Semantics |
 | --- | --- | --- |
-| `schema_version` | int, `3` | Snapshot schema. A missing, fractional, non-integral or non-3 value is rejected before mutation. |
+| `schema_version` | int, `4` | Snapshot schema. A missing, fractional, non-integral or non-4 value is rejected before mutation. |
 | `revision` | int >= 0 | Monotonic lobby photograph counter; bumped by every roster, readiness or configuration change. |
 | `config_revision` | int >= 0 | Bumped only by an actual configuration change. Readiness confirms this value. |
 | `lobby_cycle` | int >= 0 | Preparation cycle counter; bumped when a match starts or the players return to the lobby. |
@@ -269,7 +269,7 @@ any other identity state MUST NOT appear in a snapshot.
 
 | Field | Type | Accepted values |
 | --- | --- | --- |
-| `schema_version` | int, `3` | Exact schema version. |
+| `schema_version` | int, `4` | Exact schema version. |
 | `difficulty_sides` | int | One of `4`, `6`, `8`, `10`, `12`, `20`. |
 | `fragile_t` | bool | `true` or `false`. |
 | `victory_artifact_target` | int >= -1 | `-1` means unconfigured; tests may set values >= 0. |
@@ -328,7 +328,7 @@ delta.
 
 - The client sends `request_join(player_name, protocol_version)` after the
   transport authentication completes. `protocol_version` is the client schema
-  version (`3`). A mismatch is answered with `reject_join` code
+  version (`4`). A mismatch is answered with `reject_join` code
   `unsupported_version`.
 - A successful join seats the peer (or republishes an already seated peer),
   posts a system notice, broadcasts the lobby snapshot and sends the full chat
@@ -409,7 +409,7 @@ color. Fields are exactly those in
 
 | Field | Type | Visibility and semantics |
 | --- | --- | --- |
-| `schema_version` | int, `3` | Missing, fractional or non-3 snapshot is rejected locally before state mutation and emits `snapshot_rejected`. |
+| `schema_version` | int, `4` | Missing, fractional or non-4 snapshot is rejected locally before state mutation and emits `snapshot_rejected`. |
 | `table` | object | The open table shared by every recipient: `GameState.to_open_snapshot()` mapped through the public projection. It never contains RNG state, the ordered draw pile, reserved reserves or engine events. |
 | `match_id` | int >= 1 | Session-unique authoritative match identity, assigned from the server's monotonic counter and never reused. It survives `_clear` so an old-match command cannot match a rematch. |
 | `state_revision` | int >= 0 | Authoritative gameplay state revision of this match. It advances when an applied command attempt actually mutates the authoritative table, including deferred automatic consequences; repeated publishes do not advance it. It resets with a new match. |
@@ -432,24 +432,24 @@ diagnostics and tests.
 
 The table object is [schema
 `table_snapshot.schema.json`](protocol/schemas/table_snapshot.schema.json). Its
-six fields are `board`, `prisoners`, `level`, `turn`, `gold`, `artifacts`.
+six fields are `board`, `looters`, `level`, `turn`, `gold`, `artifacts`.
 
 - `board.cells` is an array of non-empty cell objects with distinct positions
   sorted by canonical position key (`cell:<row>:<column>` /
   `line:<side>:<index>`). Each cell has
   `position` (cell or line position), sorted unique `occupants` colors, optional
   `tile` fragment (present when a floor fragment is placed) and optional
-  `treasures` integer >= 1 (omitted when zero). A falling prisoner occupies a
+  `treasures` integer >= 1 (omitted when zero). A falling looter occupies a
   line-position board cell with no tile or treasure markers. Empty cells are
   omitted entirely.
 - A fragment has exact fields `kind`, `rotation`, `is_armed`, `is_pit`,
   `has_key`, `monster`, `crumbling_variant`. `kind` is one of the eleven
   fragment kinds; `rotation` is 0..3; `monster` is `""`, `worm` or `abomination`.
-- `prisoners` has exactly four entries (one per seat color, sorted by color
+- `looters` has exactly four entries (one per seat color, sorted by color
   string `B`, `G`, `R`, `Y`). Each entry has `color`, `stress >= 0`,
   `stress_limit >= 0`, `has_key`, `candle_lit` and `fall_line` (`null` or a
   line position). The spatial position of the pawn lives in the board cell's
-  `occupants`, not in the prisoner entry.
+  `occupants`, not in the looter entry.
 - `level` has `number >= 1`, `gold_cap >= 0`, `initial_gold_cap >= 0` and
   `deck`. The deck has `draw_count >= 0` (only the size of the ordered draw
   pile), `discard_pile` (fragment array in pile order) and `initial_counts`
@@ -494,7 +494,7 @@ recipient does not own that decision. The complete shape is
 | `attack_hits` | array[color] | Local recipient attack decisions in resolution order; duplicates may repeat for stacked hits. |
 | `attack_hit_monsters` | array[monster] | Monster for each attack hit, same order. |
 | `attack_monster` | monster | Current attack monster, else `""`. |
-| `moved_this_turn` | bool | Whether the active prisoner moved this turn. |
+| `moved_this_turn` | bool | Whether the active looter moved this turn. |
 | `recovery_order` | array[color] | Current rest round order. |
 | `recovery_round` | int >= 1 | Current rest round number. |
 | `recovery_heal` | map[color]int | Positive unrolled healing cube counts by color. |
@@ -758,23 +758,23 @@ the stored landing position.
 
 ### Schema versioning
 
-- One schema version, `3`, is shared by lobby snapshots, match snapshots,
+- One schema version, `4`, is shared by lobby snapshots, match snapshots,
   match settings snapshots and the standalone match configuration snapshot.
   `LobbyContract.SCHEMA_VERSION`, `MatchSessionContract.SCHEMA_VERSION`,
   `MatchSettingsProjection.SCHEMA_VERSION`, `MatchConfig.SCHEMA_VERSION` and
-  `TurnMatch.SCHEMA_VERSION` all equal `3`.
+  `TurnMatch.SCHEMA_VERSION` all equal `4`.
 - `request_join` carries the client's schema version as `protocol_version`
-  (the concrete client sends `3`). A missing or different value is rejected
+  (the concrete client sends `4`). A missing or different value is rejected
   with `reject_join` code `unsupported_version` before seating.
 - A snapshot whose `schema_version` is missing, wrong type, fractional or not
-  `3` is rejected before mutation. A legacy or unknown top-level field is
+  `4` is rejected before mutation. A legacy or unknown top-level field is
   rejected as well (the existing lobby/match validators enforce the exact
   top-level field set; the nested-field strictness is normative here and is
   enforced by the follow-up task).
-- There is no backward compatibility with schema version `2` or the removed
-  original/mod legacy rule-set options. Legacy keys such as `mod_enabled`,
-  `plus_mode`, `pathless` and similar options are rejected by lobby settings
-  and settings-snapshot validation.
+- There is no backward compatibility with schema versions `2` and `3` or the
+  removed original/mod legacy rule-set options. Legacy keys such as
+  `mod_enabled`, `plus_mode`, `pathless` and similar options are rejected by
+  lobby settings and settings-snapshot validation.
 - An intentional incompatible change MUST bump the schema version, update the
   schemas and vectors, and keep the client and server on the same version. A
   message with an incompatible version is rejected explicitly; it is never
@@ -783,6 +783,26 @@ the stored landing position.
   the later architecture stages may publish it as a versioned artifact
   repository, but the wire shapes, identifiers and version above are normative
   now.
+
+### Migration to schema version 4
+
+Schema version `4` is a breaking rename of the per-seat pawn entry; it does not
+change gameplay rules or any other wire field. Historical names are recorded
+here only for migration: the former `prisoners` array (schema definition
+`prisoner`, Godot type `PrisonerProjection`, and `MatchTableProjection.prisoners`
+/ `prisoner(color)`) is now `looters` (schema definition `looter`, Godot type
+`LooterProjection`, and `MatchTableProjection.looters` / `looter(color)`).
+
+- Clients MUST send `protocol_version = 4` in `request_join`, read
+  `table.looters`, and use `LooterProjection` and the renamed
+  `MatchTableProjection` accessors. Snapshots with any other `schema_version`,
+  including every version `3` snapshot, are rejected by the strict validator.
+- Servers MUST emit `schema_version = 4` in lobby, match settings and match
+  snapshots, emit the table field as `looters`, and answer `request_join` with
+  `reject_join` code `unsupported_version` when a client sends
+  `protocol_version = 3` or any other value other than `4`.
+- Client and Server MUST be upgraded together; mixed schema versions are
+  rejected explicitly and never reinterpreted.
 
 ## Pinned enum wire values
 
@@ -849,7 +869,7 @@ values above when a roll is pending. `reroll_policy` is `ALLOWED = 0`,
 
 | Constant | Value |
 | --- | --- |
-| Schema version | `3` |
+| Schema version | `4` |
 | Lobby players | a match starts with exactly `4` seated players; a lobby snapshot holds `0..4` entries. |
 | Chat message length | `500` characters after server trim/truncation. |
 | Chat journal | at most `50` entries; author at most `24` characters; timestamp is UTC Unix seconds. |
@@ -895,7 +915,7 @@ vectors; known examples are ascending `player_ids`, ascending
 `ready_player_ids`, the ready subset relation and `player_names` keys in lobby
 snapshots, seat peer-id ordering and unique colors, waiting ordering and
 seated subset, board-cell position uniqueness and ordering,
-cell-occupant ordering, prisoners and round-queue ordering in match snapshots,
+cell-occupant ordering, looters and round-queue ordering in match snapshots,
 chat system markers and journal sequence order, and attack-hit monster
 alignment. A normative `accept` vector must pass its schema and all semantic
 invariants for its category. A normative `reject` vector must be rejected by

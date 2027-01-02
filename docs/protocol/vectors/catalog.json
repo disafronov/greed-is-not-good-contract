@@ -3,7 +3,7 @@
     "name": "greed-is-not-good",
     "normative_document": "docs/protocol.md",
     "audit_revision": "c07e1c6d40aa03c403311a8c3bf114e5062f4bca",
-    "schema_version": 3
+    "schema_version": 4
   },
   "schema_validation": {
     "draft": "https://json-schema.org/draft/2020-12/schema",
@@ -209,7 +209,7 @@
       "code",
       "state_revision"
     ],
-    "table_snapshot": ["board", "prisoners", "level", "turn", "gold", "artifacts"]
+    "table_snapshot": ["board", "looters", "level", "turn", "gold", "artifacts"]
   },
   "commands": [
     {

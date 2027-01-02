@@ -213,8 +213,8 @@ func _check_global_names() -> void:
 
 
 func _check_constants() -> void:
-	_expect_equal(int(LOBBY_CONTRACT.SCHEMA_VERSION), 3, "LobbyContract.SCHEMA_VERSION")
-	_expect_equal(int(MATCH_CONTRACT.SCHEMA_VERSION), 3, "MatchSessionContract.SCHEMA_VERSION")
+	_expect_equal(int(LOBBY_CONTRACT.SCHEMA_VERSION), 4, "LobbyContract.SCHEMA_VERSION")
+	_expect_equal(int(MATCH_CONTRACT.SCHEMA_VERSION), 4, "MatchSessionContract.SCHEMA_VERSION")
 	_expect_equal(
 		str(LOBBY_CONTRACT.SYSTEM_AUTHOR), EXPECTED_SYSTEM_AUTHOR, "LobbyContract.SYSTEM_AUTHOR"
 	)
@@ -415,7 +415,7 @@ func _check_rpc_configuration() -> void:
 func _check_hook_dispatch() -> void:
 	var lobby := ProbeLobbyContract.new()
 	lobby.request_join("A")
-	lobby.request_join("B", 3)
+	lobby.request_join("B", 4)
 	lobby.request_lobby_ready(true, 7, 2)
 	lobby.request_setting("difficulty", 8, 2)
 	lobby.request_finish_match(5)
@@ -428,7 +428,7 @@ func _check_hook_dispatch() -> void:
 		lobby.events,
 		[
 			"join:0:A:-1",
-			"join:0:B:3",
+			"join:0:B:4",
 			"ready:0:true:7:2",
 			"setting:0:difficulty:8:2",
 			"finish:0:5",

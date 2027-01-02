@@ -126,11 +126,11 @@ func test_match_snapshot_rejects_invalid_table_semantics() -> void:
 		ProtocolValidator.validate_match_snapshot(snapshot), "contains an empty board cell"
 	)
 	snapshot = Fixtures.match_snapshot()
-	var first_prisoner: Variant = snapshot["table"]["prisoners"][0]
-	snapshot["table"]["prisoners"][0] = snapshot["table"]["prisoners"][1]
-	snapshot["table"]["prisoners"][1] = first_prisoner
+	var first_looter: Variant = snapshot["table"]["looters"][0]
+	snapshot["table"]["looters"][0] = snapshot["table"]["looters"][1]
+	snapshot["table"]["looters"][1] = first_looter
 	_expect_error(
-		ProtocolValidator.validate_match_snapshot(snapshot), "prisoners are not sorted B, G, R, Y"
+		ProtocolValidator.validate_match_snapshot(snapshot), "looters are not sorted B, G, R, Y"
 	)
 	snapshot = Fixtures.match_snapshot()
 	snapshot["table"]["turn"]["round_queue"]["players"] = ["G", "R", "B", "Y"]

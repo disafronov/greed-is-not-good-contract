@@ -21,7 +21,7 @@ SNAPSHOT_BASES = [
 ]
 
 
-def test_schema_version_three_is_shared_across_catalog_and_schemas(protocol):
+def test_schema_version_four_is_shared_across_catalog_and_schemas(protocol):
     assert protocol.catalog["protocol"]["schema_version"] == EXPECTED_SCHEMA_VERSION
     for schema_name in (
         "lobby_snapshot.schema.json",
@@ -38,17 +38,17 @@ def test_schema_version_three_is_shared_across_catalog_and_schemas(protocol):
 @pytest.mark.parametrize(
     "version,valid",
     [
-        pytest.param(3, True, id="v3"),
-        pytest.param(2, False, id="v2"),
-        pytest.param(4, False, id="v4"),
-        pytest.param(3.5, False, id="fractional"),
-        pytest.param("3", False, id="string"),
+        pytest.param(4, True, id="v4"),
+        pytest.param(3, False, id="v3"),
+        pytest.param(5, False, id="v5"),
+        pytest.param(4.5, False, id="fractional"),
+        pytest.param("4", False, id="string"),
         pytest.param(None, False, id="null"),
         pytest.param(True, False, id="bool"),
         pytest.param(MISSING, False, id="missing"),
     ],
 )
-def test_snapshot_schema_accepts_only_schema_version_three(
+def test_snapshot_schema_accepts_only_schema_version_four(
     validate, schema_name, base_name, version, valid
 ):
     payload = (
@@ -60,10 +60,10 @@ def test_snapshot_schema_accepts_only_schema_version_three(
     assert (not errors) is valid, errors
 
 
-def test_lobby_nested_match_config_requires_schema_version_three(validate):
+def test_lobby_nested_match_config_requires_schema_version_four(validate):
     lobby = BASES["lobby_basic"]
     assert validate("lobby_snapshot.schema.json", lobby) == []
-    for version in (2, 3.5, "3", None):
+    for version in (2, 3, 4.5, "4", None):
         payload = modify(lobby, ["match_config", "schema_version"], version)
         assert validate("lobby_snapshot.schema.json", payload) != []
     payload = modify(lobby, ["match_config", "schema_version"])

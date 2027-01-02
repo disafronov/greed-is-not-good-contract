@@ -224,7 +224,7 @@ static func validate_match_snapshot(snapshot: Dictionary) -> String:
 
 
 static func _validate_table_semantics(table: Dictionary) -> String:
-	const PRISONER_COLOR_ORDER: Array[String] = ["B", "G", "R", "Y"]
+	const LOOTER_COLOR_ORDER: Array[String] = ["B", "G", "R", "Y"]
 	var board: Variant = table.get("board", {})
 	if board is Dictionary:
 		var cells: Variant = Dictionary(board).get("cells", [])
@@ -250,15 +250,15 @@ static func _validate_table_semantics(table: Dictionary) -> String:
 			sorted_keys.sort()
 			if keys != sorted_keys:
 				return "match snapshot board cells are not sorted by position key"
-	var prisoners: Variant = table.get("prisoners", [])
-	if prisoners is Array:
-		var prisoner_colors: Array = []
-		for prisoner: Variant in prisoners:
-			if not prisoner is Dictionary:
-				return "invalid match snapshot prisoner"
-			prisoner_colors.append(str(Dictionary(prisoner).get("color", "")))
-		if not _same_strings(prisoner_colors, PRISONER_COLOR_ORDER):
-			return "match snapshot prisoners are not sorted B, G, R, Y"
+	var looters: Variant = table.get("looters", [])
+	if looters is Array:
+		var looter_colors: Array = []
+		for looter: Variant in looters:
+			if not looter is Dictionary:
+				return "invalid match snapshot looter"
+			looter_colors.append(str(Dictionary(looter).get("color", "")))
+		if not _same_strings(looter_colors, LOOTER_COLOR_ORDER):
+			return "match snapshot looters are not sorted B, G, R, Y"
 	var turn: Variant = table.get("turn", {})
 	if turn is Dictionary:
 		var round_queue: Variant = Dictionary(turn).get("round_queue", {})

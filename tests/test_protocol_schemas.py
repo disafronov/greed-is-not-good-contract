@@ -608,16 +608,16 @@ def _table_snapshot_cases():
     add("table-cell-treasures-one", modify(TABLE, ["board", "cells", 0, "treasures"], 1), True)
 
     add(
-        "table-prisoners-three",
-        modify(TABLE, ["prisoners"], copy.deepcopy(TABLE["prisoners"][:3])),
+        "table-looters-three",
+        modify(TABLE, ["looters"], copy.deepcopy(TABLE["looters"][:3])),
         False,
     )
     add(
-        "table-prisoners-five",
+        "table-looters-five",
         modify(
             TABLE,
-            ["prisoners"],
-            copy.deepcopy(TABLE["prisoners"] + [TABLE["prisoners"][0]]),
+            ["looters"],
+            copy.deepcopy(TABLE["looters"] + [TABLE["looters"][0]]),
         ),
         False,
     )
@@ -630,29 +630,29 @@ def _table_snapshot_cases():
         "fall_line",
     ]:
         add(
-            f"table-prisoner-missing-{field}",
-            modify(TABLE, ["prisoners", 0, field]),
+            f"table-looter-missing-{field}",
+            modify(TABLE, ["looters", 0, field]),
             False,
         )
-    add("table-prisoner-stress-negative", modify(TABLE, ["prisoners", 0, "stress"], -1), False)
+    add("table-looter-stress-negative", modify(TABLE, ["looters", 0, "stress"], -1), False)
     add(
-        "table-prisoner-limit-negative",
-        modify(TABLE, ["prisoners", 0, "stress_limit"], -1),
+        "table-looter-limit-negative",
+        modify(TABLE, ["looters", 0, "stress_limit"], -1),
         False,
     )
     add(
-        "table-prisoner-fall-line-cell",
-        modify(TABLE, ["prisoners", 0, "fall_line"], CELL),
+        "table-looter-fall-line-cell",
+        modify(TABLE, ["looters", 0, "fall_line"], CELL),
         False,
     )
     add(
-        "table-prisoner-extra",
-        modify(TABLE, ["prisoners", 0, "extra"], 1),
+        "table-looter-extra",
+        modify(TABLE, ["looters", 0, "extra"], 1),
         False,
     )
     add(
-        "table-prisoner-duplicate",
-        modify(TABLE, ["prisoners", 1], copy.deepcopy(TABLE["prisoners"][0])),
+        "table-looter-duplicate",
+        modify(TABLE, ["looters", 1], copy.deepcopy(TABLE["looters"][0])),
         False,
     )
 
@@ -908,7 +908,7 @@ def _match_snapshot_cases():
     for field in EXPECTED_MATCH_SNAPSHOT_FIELDS:
         add(f"match-missing-{field}", modify(MATCH, [field]), False)
     add("match-extra", modify(MATCH, ["extra"], 1), False)
-    for version in [2, 3.5, "3", None]:
+    for version in [2, 3, 4.5, "4", None]:
         add(f"match-version-{version!r}", modify(MATCH, ["schema_version"], version), False)
     for value in [0, -1, "1", 1.5]:
         add(f"match-id-{value!r}", modify(MATCH, ["match_id"], value), False)
@@ -962,7 +962,7 @@ def _match_settings_cases():
     for legacy in ["mod_enabled", "plus_mode", "pathless"]:
         add(f"settings-legacy-{legacy}", modify(SETTINGS, [legacy], True), False)
     add("settings-extra", modify(SETTINGS, ["extra"], 1), False)
-    for version in [2, 3.5, "3", None]:
+    for version in [2, 3, 4.5, "4", None]:
         add(f"settings-version-{version!r}", modify(SETTINGS, ["schema_version"], version), False)
     for sides in [0, 5, "6", None]:
         add(
@@ -1047,7 +1047,7 @@ def _lobby_snapshot_cases():
     for field in EXPECTED_LOBBY_FIELDS:
         add(f"lobby-missing-{field}", modify(LOBBY, [field]), False)
     add("lobby-extra", modify(LOBBY, ["extra"], 1), False)
-    for version in [2, 3.5, "3", None]:
+    for version in [2, 3, 4.5, "4", None]:
         add(f"lobby-version-{version!r}", modify(LOBBY, ["schema_version"], version), False)
     for field in ["revision", "config_revision", "lobby_cycle"]:
         for value in [-1, "0", 0.5]:
@@ -1120,7 +1120,7 @@ def _lobby_snapshot_cases():
     )
     add(
         "lobby-match-config-version",
-        modify(LOBBY, ["match_config", "schema_version"], 2),
+        modify(LOBBY, ["match_config", "schema_version"], 3),
         False,
     )
     add("lobby-locked-options-empty-valid", modify(LOBBY, ["locked_options"], []), True)

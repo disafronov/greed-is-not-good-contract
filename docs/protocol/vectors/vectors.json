@@ -2,14 +2,14 @@
   "description": "Machine-readable conformance vectors for docs/protocol.md. Each vector materializes as base + RFC 7386 JSON Merge Patch (or its own payload). normative is the required conforming behaviour; current records the consumer outcome after strict validation (#231) and matches normative. For command_request, current accept means the server passed envelope validation (code is not invalid_command) and current_code pins the observed result code in the controlled fixture.",
   "bases": {
     "settings_default": {
-      "schema_version": 3,
+      "schema_version": 4,
       "difficulty_sides": 6,
       "fragile_t": false,
       "victory_artifact_target": -1,
       "level_threat_counts": {}
     },
     "settings_threats": {
-      "schema_version": 3,
+      "schema_version": 4,
       "difficulty_sides": 12,
       "fragile_t": true,
       "victory_artifact_target": 3,
@@ -19,7 +19,7 @@
       }
     },
     "lobby_basic": {
-      "schema_version": 3,
+      "schema_version": 4,
       "revision": 7,
       "config_revision": 3,
       "lobby_cycle": 2,
@@ -27,7 +27,7 @@
       "ready_player_ids": [20],
       "player_names": {"10": "Red", "20": "Green", "30": "Blue", "40": "Yellow"},
       "match_config": {
-        "schema_version": 3,
+        "schema_version": 4,
         "difficulty_sides": 6,
         "fragile_t": false,
         "victory_artifact_target": -1,
@@ -36,7 +36,7 @@
       "locked_options": []
     },
     "match_play": {
-      "schema_version": 3,
+      "schema_version": 4,
       "table": {
         "board": {
           "cells": [
@@ -59,7 +59,7 @@
             }
           ]
         },
-        "prisoners": [
+        "looters": [
           {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
           {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": {"area": "line", "side": "north", "index": 0}},
           {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
@@ -204,8 +204,8 @@
       "current": "accept"
     },
     {"category": "lobby_snapshot", "name": "reject: missing schema_version", "base": "lobby_basic", "patch": {"schema_version": null}, "normative": "reject", "current": "reject"},
-    {"category": "lobby_snapshot", "name": "reject: legacy schema_version 2", "base": "lobby_basic", "patch": {"schema_version": 2}, "normative": "reject", "current": "reject"},
-    {"category": "lobby_snapshot", "name": "reject: fractional schema_version", "base": "lobby_basic", "patch": {"schema_version": 3.5}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: legacy schema_version 3", "base": "lobby_basic", "patch": {"schema_version": 3}, "normative": "reject", "current": "reject"},
+    {"category": "lobby_snapshot", "name": "reject: fractional schema_version", "base": "lobby_basic", "patch": {"schema_version": 4.5}, "normative": "reject", "current": "reject"},
     {"category": "lobby_snapshot", "name": "reject: missing required field", "base": "lobby_basic", "patch": {"lobby_cycle": null}, "normative": "reject", "current": "reject"},
     {"category": "lobby_snapshot", "name": "reject: unknown top-level field", "base": "lobby_basic", "patch": {"player_tokens": {"10": "secret"}}, "normative": "reject", "current": "reject"},
     {"category": "lobby_snapshot", "name": "reject: settings missing schema_version", "base": "lobby_basic", "patch": {"match_config": {"schema_version": null}}, "normative": "reject", "current": "reject"},
@@ -234,7 +234,7 @@
     {"category": "match_settings", "name": "positive: default settings", "base": "settings_default", "normative": "accept", "current": "accept"},
     {"category": "match_settings", "name": "positive: configured threats", "base": "settings_threats", "normative": "accept", "current": "accept"},
     {"category": "match_settings", "name": "reject: missing version", "base": "settings_default", "patch": {"schema_version": null}, "normative": "reject", "current": "reject"},
-    {"category": "match_settings", "name": "reject: wrong version", "base": "settings_default", "patch": {"schema_version": 2}, "normative": "reject", "current": "reject"},
+    {"category": "match_settings", "name": "reject: wrong version", "base": "settings_default", "patch": {"schema_version": 3}, "normative": "reject", "current": "reject"},
     {"category": "match_settings", "name": "reject: unknown field", "base": "settings_default", "patch": {"mod_enabled": true}, "normative": "reject", "current": "reject"},
     {"category": "match_settings", "name": "reject: unsupported difficulty", "base": "settings_default", "patch": {"difficulty_sides": 3}, "normative": "reject", "current": "reject"},
     {"category": "match_settings", "name": "reject: non-boolean fragile_t", "base": "settings_default", "patch": {"fragile_t": 1}, "normative": "reject", "current": "reject"},
@@ -338,8 +338,8 @@
       "current": "accept"
     },
     {"category": "match_snapshot", "name": "reject: missing schema_version", "base": "match_play", "patch": {"schema_version": null}, "normative": "reject", "current": "reject"},
-    {"category": "match_snapshot", "name": "reject: legacy schema_version 2", "base": "match_play", "patch": {"schema_version": 2}, "normative": "reject", "current": "reject"},
-    {"category": "match_snapshot", "name": "reject: fractional schema_version", "base": "match_play", "patch": {"schema_version": 3.5}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: legacy schema_version 3", "base": "match_play", "patch": {"schema_version": 3}, "normative": "reject", "current": "reject"},
+    {"category": "match_snapshot", "name": "reject: fractional schema_version", "base": "match_play", "patch": {"schema_version": 4.5}, "normative": "reject", "current": "reject"},
     {"category": "match_snapshot", "name": "reject: missing table", "base": "match_play", "patch": {"table": null}, "normative": "reject", "current": "reject"},
     {"category": "match_snapshot", "name": "reject: missing control", "base": "match_play", "patch": {"control": null}, "normative": "reject", "current": "reject"},
     {"category": "match_snapshot", "name": "reject: missing seats", "base": "match_play", "patch": {"seats": null}, "normative": "reject", "current": "reject"},
@@ -411,11 +411,11 @@
     },
     {
       "category": "match_snapshot",
-      "name": "reject: prisoner stress negative",
+      "name": "reject: looter stress negative",
       "base": "match_play",
       "patch": {
         "table": {
-          "prisoners": [
+          "looters": [
             {"color": "B", "stress": -1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
             {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
             {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
@@ -428,11 +428,11 @@
     },
     {
       "category": "match_snapshot",
-      "name": "reject: prisoner fall_line is a cell",
+      "name": "reject: looter fall_line is a cell",
       "base": "match_play",
       "patch": {
         "table": {
-          "prisoners": [
+          "looters": [
             {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
             {"color": "G", "stress": 1, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": {"area": "cell", "row": 0, "column": 0}},
             {"color": "R", "stress": 0, "stress_limit": 24, "has_key": true, "candle_lit": true, "fall_line": null},
@@ -445,11 +445,11 @@
     },
     {
       "category": "match_snapshot",
-      "name": "reject: three prisoners",
+      "name": "reject: three looters",
       "base": "match_play",
       "patch": {
         "table": {
-          "prisoners": [
+          "looters": [
             {"color": "B", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
             {"color": "G", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null},
             {"color": "R", "stress": 0, "stress_limit": 24, "has_key": false, "candle_lit": true, "fall_line": null}

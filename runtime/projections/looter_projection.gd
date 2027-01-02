@@ -1,7 +1,7 @@
-class_name PrisonerProjection
+class_name LooterProjection
 extends RefCounted
 
-## Public prisoner projection: the printed resources and falling marker shown
+## Public looter projection: the printed resources and falling marker shown
 ## to every recipient. No rules or server mutation live here.
 
 const BOARD_POSITION := preload(

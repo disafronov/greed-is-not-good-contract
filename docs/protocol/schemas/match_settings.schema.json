@@ -12,7 +12,7 @@
     "level_threat_counts"
   ],
   "properties": {
-    "schema_version": {"const": 3},
+    "schema_version": {"const": 4},
     "difficulty_sides": {
       "type": "integer",
       "enum": [4, 6, 8, 10, 12, 20]

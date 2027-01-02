@@ -9,7 +9,7 @@ extends RefCounted
 
 static func match_settings() -> Dictionary:
 	return {
-		"schema_version": 3,
+		"schema_version": 4,
 		"difficulty_sides": 6,
 		"fragile_t": false,
 		"victory_artifact_target": -1,
@@ -19,7 +19,7 @@ static func match_settings() -> Dictionary:
 
 static func lobby_snapshot() -> Dictionary:
 	return {
-		"schema_version": 3,
+		"schema_version": 4,
 		"revision": 7,
 		"config_revision": 3,
 		"lobby_cycle": 2,
@@ -122,7 +122,7 @@ static func table() -> Dictionary:
 				},
 			],
 		},
-		"prisoners":
+		"looters":
 		[
 			{
 				"color": "B",
@@ -193,7 +193,7 @@ static func table() -> Dictionary:
 
 static func match_snapshot() -> Dictionary:
 	return {
-		"schema_version": 3,
+		"schema_version": 4,
 		"table": table(),
 		"match_id": 1,
 		"state_revision": 0,

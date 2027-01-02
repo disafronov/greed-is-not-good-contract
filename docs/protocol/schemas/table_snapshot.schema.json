@@ -4,15 +4,15 @@
   "description": "Public table projection (GameState.to_open_snapshot mapped through MatchTableProjection). It never contains RNG state, the ordered draw pile, reserved reserves or engine events.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["board", "prisoners", "level", "turn", "gold", "artifacts"],
+  "required": ["board", "looters", "level", "turn", "gold", "artifacts"],
   "properties": {
     "board": {"$ref": "#/$defs/board"},
-    "prisoners": {
+    "looters": {
       "type": "array",
       "minItems": 4,
       "maxItems": 4,
       "uniqueItems": true,
-      "items": {"$ref": "#/$defs/prisoner"}
+      "items": {"$ref": "#/$defs/looter"}
     },
     "level": {"$ref": "#/$defs/level"},
     "turn": {"$ref": "#/$defs/turn"},
@@ -47,7 +47,7 @@
         "treasures": {"type": "integer", "minimum": 1}
       }
     },
-    "prisoner": {
+    "looter": {
       "type": "object",
       "additionalProperties": false,
       "required": [

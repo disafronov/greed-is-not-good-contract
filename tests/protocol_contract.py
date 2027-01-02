@@ -26,12 +26,12 @@ EXPECTED_ROOT_SCHEMAS = {
     "command_request": "command_request.schema.json",
     "command_result": "command_result.schema.json",
 }
-EXPECTED_SCHEMA_VERSION = 3
+EXPECTED_SCHEMA_VERSION = 4
 EXPECTED_NORMATIVE_DOCUMENT = "docs/protocol.md"
 CONTROL_OPTIONAL_FIELDS = ["pending_tile", "pending_roll"]
 SYSTEM_CHAT_AUTHOR = "\u0421\u0438\u0441\u0442\u0435\u043c\u0430"
 SEAT_COLOR_ORDER = ["R", "G", "B", "Y"]
-PRISONER_COLOR_ORDER = ["B", "G", "R", "Y"]
+LOOTER_COLOR_ORDER = ["B", "G", "R", "Y"]
 
 
 def _check_ascending_integers(values: Any, field: str) -> str | None:
@@ -313,21 +313,21 @@ def check_semantic_cell_occupants_sorted_unique(payload: Any) -> str | None:
     return None
 
 
-def check_semantic_prisoners_sorted_by_color(payload: Any) -> str | None:
-    """Return an error when prisoners are not sorted B, G, R, Y."""
+def check_semantic_looters_sorted_by_color(payload: Any) -> str | None:
+    """Return an error when looters are not sorted B, G, R, Y."""
     if not isinstance(payload, dict):
         return "match snapshot is not an object"
     table = payload.get("table")
-    prisoners = table.get("prisoners") if isinstance(table, dict) else None
-    if not isinstance(prisoners, list):
-        return "prisoners must be an array"
+    looters = table.get("looters") if isinstance(table, dict) else None
+    if not isinstance(looters, list):
+        return "looters must be an array"
     colors = [
-        prisoner.get("color") if isinstance(prisoner, dict) else None
-        for prisoner in prisoners
+        looter.get("color") if isinstance(looter, dict) else None
+        for looter in looters
     ]
-    if colors != PRISONER_COLOR_ORDER:
+    if colors != LOOTER_COLOR_ORDER:
         return (
-            f"prisoners are not sorted by color {PRISONER_COLOR_ORDER!r}: "
+            f"looters are not sorted by color {LOOTER_COLOR_ORDER!r}: "
             f"{colors!r}"
         )
     return None
@@ -397,7 +397,7 @@ SEMANTIC_RULES = {
     ),
     "board_cells_non_empty": check_semantic_board_cells_non_empty,
     "cell_occupants_sorted_unique": check_semantic_cell_occupants_sorted_unique,
-    "prisoners_sorted_by_color": check_semantic_prisoners_sorted_by_color,
+    "looters_sorted_by_color": check_semantic_looters_sorted_by_color,
     "round_queue_players_seat_order": (
         check_semantic_round_queue_players_seat_order
     ),
@@ -426,7 +426,7 @@ CATEGORY_SEMANTIC_RULES = {
         "board_cells_sorted_by_position",
         "board_cells_non_empty",
         "cell_occupants_sorted_unique",
-        "prisoners_sorted_by_color",
+        "looters_sorted_by_color",
         "round_queue_players_seat_order",
         "attack_hit_monsters_match_attack_hits",
     ),

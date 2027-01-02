@@ -345,14 +345,14 @@ def test_match_snapshot_semantic_rules_cover_documented_ordering():
     )
     assert occupants_rule(sorted_occupants) is None
 
-    prisoners_rule = protocol_contract.SEMANTIC_RULES["prisoners_sorted_by_color"]
-    assert prisoners_rule(match) is None
-    reversed_prisoners = modify(
+    looters_rule = protocol_contract.SEMANTIC_RULES["looters_sorted_by_color"]
+    assert looters_rule(match) is None
+    reversed_looters = modify(
         match,
-        ["table", "prisoners"],
-        list(reversed(copy.deepcopy(match["table"]["prisoners"]))),
+        ["table", "looters"],
+        list(reversed(copy.deepcopy(match["table"]["looters"]))),
     )
-    assert prisoners_rule(reversed_prisoners) is not None
+    assert looters_rule(reversed_looters) is not None
 
     players_rule = protocol_contract.SEMANTIC_RULES[
         "round_queue_players_seat_order"
