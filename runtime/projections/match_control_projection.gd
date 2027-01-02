@@ -26,7 +26,9 @@ enum Phase {
 const FRAGMENT := preload("res://addons/common/runtime/projections/fragment_projection.gd")
 const ROLL := preload("res://addons/common/runtime/projections/roll_projection.gd")
 const ROLL_SPEC := preload("res://addons/common/runtime/projections/roll_spec_projection.gd")
-const BOARD_POSITION := preload("res://addons/common/runtime/projections/board_position_projection.gd")
+const BOARD_POSITION := preload(
+	"res://addons/common/runtime/projections/board_position_projection.gd"
+)
 
 ## Public control snapshot keys. `pending_tile` and `pending_roll` are sent
 ## only to the recipient that owns the decision.

@@ -7,7 +7,9 @@ extends RefCounted
 ## identifies an owner, host or administrator.
 
 const LOBBY_CONTRACT := preload("res://addons/common/contract/lobby_contract.gd")
-const MATCH_SETTINGS := preload("res://addons/common/runtime/projections/match_settings_projection.gd")
+const MATCH_SETTINGS := preload(
+	"res://addons/common/runtime/projections/match_settings_projection.gd"
+)
 const PROTOCOL_VALIDATOR := preload("res://addons/common/runtime/network/protocol_validator.gd")
 const MAX_PLAYERS := 4
 const MIN_PLAYERS := 4
@@ -92,8 +94,7 @@ func to_snapshot() -> Dictionary:
 		"ready_player_ids": ready_player_ids.duplicate(),
 		"player_names": player_names.duplicate(),
 		"match_config": match_config.to_snapshot().duplicate(true),
-		"locked_options":
-		locked_options.map(func(option: StringName) -> String: return str(option)),
+		"locked_options": locked_options.map(func(option: StringName) -> String: return str(option)),
 	}
 
 
