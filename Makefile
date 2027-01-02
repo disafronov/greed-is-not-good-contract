@@ -1,19 +1,14 @@
 GODOT ?= godot
 UV ?= uv
-# CI explicitly opts into the disposable image's system Python.
-PYTHON_SYSTEM ?= 0
-ifeq ($(PYTHON_SYSTEM),1)
-UV_RUN ?=
-else
-UV_RUN ?= $(UV) run --no-sync
-endif
+# Use the existing Python toolchain locally and in CI.
+PYTHON ?= python3
 # gdformat and gdlint are resolved from PATH, matching the CI image toolchain.
 GDLINT ?= gdlint
 GDFORMAT ?= gdformat
 # Only first-party GDScript; never traverse vendored upstream submodules.
 GDSCRIPT_PATHS := contract runtime vendor.gd tests/godot/test_contract.gd tests/integration/consumer_smoke.gd tools/export_validation/list_pck_files.gd
-PRE_COMMIT ?= $(UV_RUN) pre-commit
-PYTEST ?= $(UV_RUN) pytest
+PRE_COMMIT ?= $(PYTHON) -m pre_commit
+PYTEST ?= $(PYTHON) -m pytest
 
 .PHONY: all prepare godot python format format-check lint install
 
@@ -25,11 +20,7 @@ all:
 
 # Provision the pinned Python environment before the Python stage.
 prepare:
-ifeq ($(PYTHON_SYSTEM),1)
-	bash -o pipefail -c '$(UV) export --locked --no-emit-project --format requirements-txt | $(UV) pip install --system --break-system-packages --python /usr/bin/python3 -r -'
-else
-	$(UV) sync --locked
-endif
+	bash -o pipefail -c '$(UV) export --locked --no-emit-project --format requirements-txt | $(UV) pip install --system --break-system-packages --python "$(PYTHON)" -r -'
 
 # gdformat, gdlint, native Godot tests and consumer integration.
 godot:

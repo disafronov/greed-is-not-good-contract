@@ -21,7 +21,6 @@ jobs:
     container:
       image: ghcr.io/disafronov/godot-ci:1.0.2
     env:
-      PYTHON_SYSTEM: "1"
       # The container runs as a different user than the runner that checked out
       # the workspace; keep Git usable for pre-commit without system changes.
       GIT_CONFIG_COUNT: "1"
