@@ -12,6 +12,8 @@ def test_sync_vendor_links(tmp_path: Path) -> None:
     project = tmp_path / "project"
     project.mkdir()
     (project / "project.godot").write_text("config_version=5\n")
+    (project / "addons").mkdir()
+    (project / "addons" / "common").symlink_to(SCRIPT.parent.parent, target_is_directory=True)
     common = SCRIPT.parent.parent
     manifest = json.loads((common / "vendor" / "addons.json").read_text())
     for addon in manifest["addons"]:
