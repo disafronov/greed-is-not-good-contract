@@ -1,3 +1,6 @@
 [submodule "vendor/ForgeJSONGD"]
 	path = vendor/ForgeJSONGD
 	url = https://github.com/EiTaNBaRiBoA/ForgeJSONGD.git
+[submodule "vendor/gdUnit4"]
+	path = vendor/gdUnit4
+	url = https://github.com/godot-gdunit-labs/gdUnit4.git

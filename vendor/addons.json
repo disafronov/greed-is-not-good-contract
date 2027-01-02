@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "addons": [
+    {
+      "source": "vendor/ForgeJSONGD/addons/ForgeJSONGD",
+      "target": "addons/ForgeJSONGD"
+    },
+    {
+      "source": "vendor/gdUnit4/addons/gdUnit4",
+      "target": "addons/gdUnit4"
+    }
+  ]
+}
