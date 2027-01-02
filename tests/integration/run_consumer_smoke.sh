@@ -6,7 +6,7 @@ project="$(mktemp -d)"
 trap 'rm -rf "$project"' EXIT
 mkdir -p "$project/addons"
 mkdir -p "$project/addons/common"
-cp -a "$repo"/{plugin.gd,plugin.cfg,contract,runtime,vendor} "$project/addons/common/"
+cp -a "$repo"/{plugin.gd,plugin.cfg,vendor_sync.gd,sync.gd,contract,runtime,vendor} "$project/addons/common/"
 cat > "$project/project.godot" <<'EOF'
 config_version=5
 
@@ -17,8 +17,7 @@ mkdir -p "$project/tests"
 cp "$repo/tests/integration/consumer_smoke.gd" "$project/tests/consumer_smoke.gd"
 
 # Godot does not enable a newly discovered editor plugin automatically.
-# First launch: Common plugin creates symlinks; second launch: vendor plugin
-# activation uses already-imported addon scripts.
+# Bootstrap without the editor, then import with all vendor links present.
 run_editor() {
   local phase="$1"
   shift
@@ -33,7 +32,7 @@ run_editor() {
     return 1
   fi
 }
-run_editor bootstrap "${GODOT:-godot}" --headless --path "$project" --editor --import
+run_editor bootstrap "${GODOT:-godot}" --headless --path "$project" --script res://addons/common/sync.gd
 for addon in ForgeJSONGD gdUnit4 godot_mcp_toolkit; do
   test -L "$project/addons/$addon" || { echo "Missing addon link: $addon" >&2; exit 1; }
 done

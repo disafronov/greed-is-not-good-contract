@@ -75,17 +75,15 @@ Run from the consumer project root, with Common enabled in `project.godot`:
 
 ```sh
 git submodule update --init --recursive
-godot --headless --editor --path . --import
+godot --headless --path . --script res://addons/common/sync.gd
 godot --headless --editor --path . --import
 ```
 
-The first editor invocation bootstraps vendor links. The second imports the
-project with those links already present. Check that the first invocation
-created the links declared in `vendor/addons.json`; do not ignore missing
-links or unrelated startup failures. Run tests or exports only after the
-second invocation succeeds. For interactive use, open the project in Godot
+The first command runs the shared vendor synchronizer without starting the
+editor. The second imports the project with the vendor links already present.
+Run tests or exports only after both commands succeed. For interactive use, open the project in Godot
 and reopen it if dependencies were not available during the initial scan.
-The editor plugin is the sole implementation of vendor synchronization.
+The CLI and editor plugin use the same vendor synchronization implementation.
 
 Existing copied addon folders must be removed deliberately in the consumer
 migration; the synchronizer refuses to overwrite them. On Windows, creating
