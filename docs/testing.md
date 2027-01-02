@@ -14,10 +14,7 @@ documents; neither requires a consumer repository.
 ## Local prerequisites and targets
 
 Local prerequisites are `uv`, GNU `make`, Godot and `gdformat`/`gdlint` on `PATH`. Override the Godot binary with `GODOT=/path/to/godot` and the
-GDScript tools with `GDFORMAT`/`GDLINT`. The toolchain Python (`python3` on PATH, or `TOOLCHAIN_PYTHON`) must already
-provide gdtoolkit and its dependencies. `make prepare` installs only the
-remaining locked project dependencies, excluding toolchain-provided PyYAML
-and colorama. Python checks reuse the toolchain site-packages via PYTHONPATH.
+GDScript tools with `GDFORMAT`/`GDLINT`. Locally, `make prepare` uses `uv sync --locked` to provision the complete project environment. Activate `.venv` to use its GDScript tools. CI sets `PYTHON_SYSTEM=1` to install the same locked dependencies into the disposable image's system Python, reusing matching installed packages.
 
 ```sh
 make godot     # formatting, lint, native tests and consumer integration
@@ -54,9 +51,7 @@ on `PATH`. It sets `defaults.run.shell: bash`, caches the uv package cache with
 2. `make prepare`
 3. `make python`
 
-No separate Python or uv installation is needed. The Makefile selects the
-toolchain interpreter and exposes its installed libraries to the project
-Python environment. No sync or check commands are duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
+No separate Python or uv installation is needed. The Makefile streams locked requirements into `uv pip install` in system mode, without a second virtual environment. No sync or check commands are duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
 `PATH`; `make python` runs the standard pre-commit hooks with the local GDScript hooks skipped,
 so every quick check runs once without duplicate execution. The Python stage
 does not invoke Godot and the Godot stage does not import Python modules.
@@ -88,8 +83,7 @@ editor plugins.
 ## Technical choices and limitations
 
 - **GDScript parsing**: `tests/gdscript.py` uses the public
-  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit, provided by the
-  toolchain) rather than regular expressions. The grammar/node
+  `gdtoolkit.parser.parser.parse` Lark tree API (gdtoolkit, declared in the project lock) rather than regular expressions. The grammar/node
   names are coupled to the toolchain gdtoolkit release; compatibility is verified
   by parsing every shipped script and every catalog `func` declaration in the
   test suite. A future gdtoolkit upgrade must rerun `make python` and adjust
