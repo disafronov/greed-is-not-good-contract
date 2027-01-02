@@ -32,6 +32,8 @@ def test_does_not_replace_existing_directory(tmp_path: Path) -> None:
     project = tmp_path / "project"
     project.mkdir()
     (project / "project.godot").write_text("config_version=5\n")
+    (project / "addons").mkdir()
+    (project / "addons" / "common").symlink_to(SCRIPT.parent.parent, target_is_directory=True)
     occupied = project / "addons" / "ForgeJSONGD"
     occupied.mkdir(parents=True)
     result = subprocess.run([sys.executable, str(SCRIPT), "--project", str(project)], capture_output=True, text=True)
