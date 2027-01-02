@@ -22,7 +22,7 @@ run_editor() {
   local phase="$1"
   shift
   local log="$project/$phase.log"
-  if ! godot --headless --path "$project" --editor "$@" >"$log" 2>&1; then
+  if ! xvfb-run -a godot --rendering-method gl_compatibility --path "$project" --editor "$@" >"$log" 2>&1; then
     cat "$log" >&2
     return 1
   fi
@@ -54,6 +54,6 @@ path.write_text(content.replace(old, new))
 PY
 run_editor vendor-plugins --quit
 grep -F 'Godot MCP Toolkit v' "$project/vendor-plugins.log"
-# GdUnit4 intentionally skips executing its editor plugin in headless mode.
-grep -F 'GdUnit4 is running in a test environment' "$project/vendor-plugins.log"
+# Require successful UI initialization, not the headless bypass.
+grep -F 'Loading GdUnit4 Plugin success' "$project/vendor-plugins.log"
 godot --headless --path "$project" --script res://tests/consumer_smoke.gd

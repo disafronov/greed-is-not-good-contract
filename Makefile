@@ -32,7 +32,7 @@ format:
 	$(GDFORMAT) $(GDSCRIPT_PATHS)
 
 format-check:
-	$(GDFORMAT) --check contract tests/godot
+	$(GDFORMAT) --check $(GDSCRIPT_PATHS)
 
 lint:
 	$(GDLINT) $(GDSCRIPT_PATHS)
