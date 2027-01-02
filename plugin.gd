@@ -29,7 +29,12 @@ func _sync_vendor_addons() -> void:
         return
     var project := ProjectSettings.globalize_path("res://").simplify_path()
     var common := ProjectSettings.globalize_path(COMMON_ROOT).simplify_path()
+    var addons_access := DirAccess.open("res://addons")
+    if addons_access == null:
+        push_error("Common: cannot open project addons directory")
+        return
     var seen := {}
+    var changed := false
     for addon in parsed["addons"]:
         if typeof(addon) != TYPE_DICTIONARY:
             push_error("Common: malformed vendor entry")
@@ -56,22 +61,25 @@ func _sync_vendor_addons() -> void:
             continue
         if FileAccess.file_exists(absolute_target) or DirAccess.dir_exists_absolute(absolute_target):
             # Existing real directories or already-correct links are left untouched.
-            if DirAccess.is_link(absolute_target):
-                var old_target := DirAccess.read_link(absolute_target)
+            if addons_access.is_link(absolute_target):
+                var old_target := addons_access.read_link(absolute_target)
                 if old_target == project.path_join("addons").path_to(absolute_source):
                     continue
             push_warning("Common: existing addon not replaced: " + absolute_target)
             continue
-        if DirAccess.is_link(absolute_target):
+        if addons_access.is_link(absolute_target):
             push_warning("Common: existing broken addon link not replaced: " + absolute_target)
             continue
         var link_from := project.path_join("addons")
         var relative_source := link_from.path_to(absolute_source)
-        var err := DirAccess.create_link(relative_source, absolute_target)
+        var err := addons_access.create_link(relative_source, absolute_target)
         if err != OK:
             push_error("Common: failed to link " + target + ": " + error_string(err))
         else:
+            changed = true
             print("Common: linked " + target + " -> " + relative_source)
+    if changed:
+        EditorInterface.get_resource_filesystem().scan()
 
 
 func _safe_relative(value: String) -> bool:
