@@ -24,7 +24,7 @@ from tests.helpers import (
 
 CATALOG = load_catalog()
 SCRIPTS = {
-    name: gdscript.parse_script(ROOT / "godot" / name)
+    name: gdscript.parse_script(ROOT / "contract" / name)
     for name in (
         "lobby_contract.gd",
         "match_session_contract.gd",
@@ -54,7 +54,7 @@ def _expected_rpc_arguments(rpc: dict) -> tuple:
 
 
 def test_contract_script_inventory_is_exact():
-    scripts = {path.name for path in (ROOT / "godot").glob("*.gd")}
+    scripts = {path.name for path in (ROOT / "contract").glob("*.gd")}
     assert scripts == set(SCRIPTS)
 
 
@@ -144,8 +144,8 @@ def test_contract_scripts_have_only_relative_contract_imports():
 @pytest.mark.parametrize("rpc", RPC_CASES)
 def test_catalog_rpc_matches_gdscript_source(rpc):
     contract = rpc["contract"]
-    script_name = contract.removeprefix("res://addons/contract/godot/")
-    assert contract.startswith("res://addons/contract/godot/")
+    script_name = contract.removeprefix("res://addons/common/contract/")
+    assert contract.startswith("res://addons/common/contract/")
     assert script_name in SCRIPTS
     script = SCRIPTS[script_name]
     method = rpc["method"]

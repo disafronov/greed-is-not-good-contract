@@ -108,7 +108,7 @@ does not invoke Godot and the Godot stage does not import Python modules.
   `SceneTree` runner is used. GdUnit4 was evaluated and not adopted because it
   would add a test framework and addon dependency for a small contract surface;
   the checked-in test project stays under `tests/godot/` and no test-only code
-  is added to the shipped `godot/` bindings.
+  is added to the shipped `contract/` bindings.
 - **Machine-readable runtime observations**: not emitted. The native stage
   observes engine reflection directly against independent expectations, while
   the Python stage independently parses the same sources with gdtoolkit and

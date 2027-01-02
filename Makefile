@@ -27,13 +27,13 @@ godot:
 	$(GODOT) --headless --path tests/godot --script res://test_contract.gd
 
 format:
-	$(GDFORMAT) godot tests/godot
+	$(GDFORMAT) contract tests/godot
 
 format-check:
-	$(GDFORMAT) --check godot tests/godot
+	$(GDFORMAT) --check contract tests/godot
 
 lint:
-	$(GDLINT) godot tests/godot
+	$(GDLINT) contract tests/godot
 
 # Protocol schema, catalog, vector and static GDScript verification.
 python:
