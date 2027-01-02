@@ -43,3 +43,5 @@ jobs:
         run: make godot
       - name: Run the Python contract stage
         run: make python
+      - name: Test Common as a consumer addon
+        run: bash tests/integration/run_consumer_smoke.sh
