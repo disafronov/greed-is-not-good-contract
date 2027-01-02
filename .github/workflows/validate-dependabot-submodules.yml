@@ -1,0 +1,118 @@
+---
+name: Validate Dependabot submodules
+
+"on":
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-submodules-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate submodule versions
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ${{ (github.event.repository.private && vars.RUNNER_LABEL) || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+
+      - name: Validate updated gitlinks
+        shell: python
+        run: |
+          import os
+          import re
+          import subprocess
+          from urllib.parse import urljoin, urlsplit
+
+          def git(*args):
+              return subprocess.check_output(
+                  ["git", *args], timeout=60,
+                  env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+              )
+
+          records = git("diff-tree", "-r", "--raw", "--no-abbrev",
+                        "--no-renames", "-z", "HEAD^1", "HEAD").split(b"\0")
+          changes = []
+          for metadata, path in zip(records[0:-1:2], records[1:-1:2]):
+              old_mode, new_mode, old_sha, new_sha, status = metadata[1:].split()
+              if new_mode == b"160000" and old_sha != new_sha:
+                  changes.append((os.fsdecode(path), new_sha.decode()))
+          if not changes:
+              print("No updated gitlinks")
+              raise SystemExit(0)
+
+          def modules(revision):
+              result = git("config", "--blob", revision + ":.gitmodules",
+                           "--null", "--list")
+              entries = {}
+              for entry in result.split(b"\0"):
+                  if entry:
+                      key, value = entry.decode().split("\n", 1)
+                      if key in entries:
+                          raise ValueError("Duplicate submodule configuration")
+                      entries[key] = value
+              return {value: entries[key[:-5] + ".url"]
+                      for key, value in entries.items()
+                      if key.startswith("submodule.") and key.endswith(".path")}
+
+          base = modules("HEAD^1")
+          head = modules("HEAD")
+          number = r"(?:0|[1-9][0-9]*)"
+          identifier = r"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+          semver = re.compile(
+              rf"v?{number}\.{number}\.{number}"
+              rf"(?:-(?P<pre>{identifier}(?:\.{identifier})*))?"
+              r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+          )
+          cache = {}
+          failed = False
+          for path, sha in changes:
+              url = base.get(path)
+              if not url or head.get(path) != url:
+                  print(f"Cannot validate changed or unknown source: {path!r}")
+                  failed = True
+                  continue
+              if url.startswith(("./", "../")):
+                  url = urljoin(os.environ["GITHUB_SERVER_URL"] + "/" +
+                                os.environ["GITHUB_REPOSITORY"] + ".git/", url)
+              parsed = urlsplit(url)
+              if parsed.scheme != "https" or not parsed.hostname or parsed.username:
+                  print(f"Unsupported submodule URL for {path!r}")
+                  failed = True
+                  continue
+              if url not in cache:
+                  refs = {}
+                  for line in git("-c", "protocol.allow=never", "-c",
+                                  "protocol.https.allow=always", "ls-remote",
+                                  "--tags", "--", url).decode().splitlines():
+                      target, ref = line.split("\t", 1)
+                      refs[ref] = target
+                  versions = {}
+                  for ref, target in refs.items():
+                      if not ref.startswith("refs/tags/") or ref.endswith("^{}"):
+                          continue
+                      match = semver.fullmatch(ref[len("refs/tags/"):])
+                      if match:
+                          versions[ref] = (refs.get(ref + "^{}", target),
+                                           match.group("pre") is None)
+                  cache[url] = versions
+              versions = cache[url]
+              stable = [ref for ref, (target, stable) in versions.items()
+                        if target == sha and stable]
+              if not versions:
+                  print(f"{path!r}: upstream has no SemVer tags")
+              elif stable:
+                  print(f"{path!r}: stable tags {stable!r}")
+              else:
+                  print(f"{path!r}: {sha} has no stable SemVer tag")
+                  failed = True
+          raise SystemExit(int(failed))
