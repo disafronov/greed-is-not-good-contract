@@ -25,7 +25,6 @@ prepare:
 godot:
 	$(MAKE) format-check
 	$(MAKE) lint
-	$(GODOT) --headless --path tests/godot --script res://test_contract.gd
 	GODOT="$(GODOT)" bash tests/integration/run_consumer_smoke.sh
 
 format:

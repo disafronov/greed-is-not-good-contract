@@ -25,7 +25,7 @@ The distributed game does not need access to GitHub.
 ## Checks
 
 Local prerequisites are `uv`, GNU `make`, Godot (override the binary with
-`GODOT`) and `gdformat`/`gdlint`, `xvfb-run` on `PATH`. uv selects Python from
+`GODOT`) and `gdformat`/`gdlint` on `PATH`. uv selects Python from
 `.python-version` and provisions the pinned Python dependencies from `uv.lock`;
 nothing is installed into the system Python. The `gdtoolkit` dev
 dependency provides the same GDScript tools in the uv environment created by
@@ -45,7 +45,7 @@ not the full contract suite. The Godot stage runs `gdformat` and `gdlint` from
 in the `dev` dependency group. Commit `uv.lock` with any dependency change.
 Godot consumers only use the contract files.
 
-The native Godot test project under `tests/godot/` checks compilation,
+The native Godot test suite under `tests/godot/`, run in the imported temporary consumer project, checks compilation,
 inheritance, signals, method signatures, constants, native RPC configuration
 and hook dispatch against independent expectations. The pytest suite validates
 the protocol schemas, the catalog and vector JSON Schemas, normative
