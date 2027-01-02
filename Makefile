@@ -3,7 +3,6 @@ UV ?= uv
 # Use the existing Python toolchain locally and in CI.
 PYTHON ?= python3
 # gdformat and gdlint are resolved from PATH, matching the CI image toolchain.
-GDLINT ?= gdlint
 GDFORMAT ?= gdformat
 # Only first-party GDScript; never traverse vendored upstream submodules.
 GDSCRIPT_PATHS := contract runtime vendor.gd tests/godot/test_contract.gd tests/integration/consumer_smoke.gd tools/export_validation/list_pck_files.gd
@@ -12,20 +11,19 @@ PYTEST ?= $(PYTHON) -m pytest
 
 .PHONY: all prepare godot python format format-check lint install
 
-# The three stages run sequentially even under parallel make.
+# The four stages run sequentially even under parallel make.
 all:
-	$(MAKE) godot
 	$(MAKE) prepare
+	$(MAKE) lint
+	$(MAKE) godot
 	$(MAKE) python
 
-# Provision the pinned Python environment before the Python stage.
+# Provision the pinned Python environment before verification.
 prepare:
 	bash -o pipefail -c '$(UV) export --locked --no-emit-project --format requirements-txt | $(UV) pip install --system --break-system-packages --python "$(PYTHON)" -r -'
 
-# gdformat, gdlint, native Godot tests and consumer integration.
+# Native Godot tests and consumer integration.
 godot:
-	$(MAKE) format-check
-	$(MAKE) lint
 	@set -eu; \
 	project=$$(mktemp -d); \
 	trap 'rm -rf "$$project"' EXIT; \
@@ -57,10 +55,10 @@ format:
 	$(GDFORMAT) $(GDSCRIPT_PATHS)
 
 format-check:
-	$(GDFORMAT) --check $(GDSCRIPT_PATHS)
+	$(PRE_COMMIT) run gdformat --all-files
 
 lint:
-	$(GDLINT) $(GDSCRIPT_PATHS)
+	$(PRE_COMMIT) run --all-files
 
 # Protocol schema, catalog, vector and static GDScript verification.
 python:
