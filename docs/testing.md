@@ -38,7 +38,7 @@ It does not run schema, vector or native Godot suites.
 
 ## CI stages
 
-The Contract workflow uses the existing `godot-ci` image as the complete
+The Lint and test workflow uses the existing `godot-ci` image as the complete
 toolchain: Godot, uv, system Python and gdformat/gdlint
 on `PATH`. It sets `defaults.run.shell: bash`, caches the uv package cache with
 `actions/cache` before dependency preparation. Lint runs `make lint`; after it succeeds, the unit job runs `make prepare` and `make test`, while the integration job runs `make test-integration`. The final check requires all three jobs to succeed.
