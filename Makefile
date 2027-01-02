@@ -13,20 +13,20 @@ PYTEST ?= $(UV_RUN) pytest
 
 # The three stages run sequentially even under parallel make.
 all:
-	$(MAKE) prepare
 	$(MAKE) godot
+	$(MAKE) prepare
 	$(MAKE) python
 
-# Provision the pinned Python environment before any other stage.
+# Provision the pinned Python environment before the Python stage.
 prepare:
 	$(UV) sync --locked
 
-# gdformat, gdlint, quick pre-commit hooks and native Godot tests.
+# gdformat, gdlint, native Godot tests and consumer integration.
 godot:
 	$(MAKE) format-check
 	$(MAKE) lint
-	SKIP=gdformat,gdlint $(PRE_COMMIT) run --all-files
 	$(GODOT) --headless --path tests/godot --script res://test_contract.gd
+	GODOT="$(GODOT)" bash tests/integration/run_consumer_smoke.sh
 
 format:
 	$(GDFORMAT) $(GDSCRIPT_PATHS)
@@ -39,6 +39,7 @@ lint:
 
 # Protocol schema, catalog, vector and static GDScript verification.
 python:
+	SKIP=gdformat,gdlint $(PRE_COMMIT) run --all-files
 	$(PYTEST)
 
 # Explicit Git hook installation; never part of prepare.

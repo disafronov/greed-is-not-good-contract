@@ -25,17 +25,17 @@ The distributed game does not need access to GitHub.
 ## Checks
 
 Local prerequisites are `uv`, GNU `make`, Godot (override the binary with
-`GODOT`) and `gdformat`/`gdlint` on `PATH`. uv selects Python from
+`GODOT`) and `gdformat`/`gdlint`, `xvfb-run` on `PATH`. uv selects Python from
 `.python-version` and provisions the pinned Python dependencies from `uv.lock`;
 nothing is installed into the system Python. The `gdtoolkit` dev
 dependency provides the same GDScript tools in the uv environment created by
 `make prepare`; `source .venv/bin/activate` puts them on `PATH`.
 
 ```sh
+make godot     # formatting, lint, native tests and consumer integration
 make prepare   # uv sync --locked
-make godot     # gdformat, gdlint, quick pre-commit hooks and native Godot tests
-make python    # pytest protocol and static GDScript checks
-make all       # prepare, godot and python, run sequentially
+make python    # quick hooks, pytest protocol and static GDScript checks
+make all       # godot, prepare and python, run sequentially
 ```
 
 `make install` installs the pre-commit Git hook explicitly and is not part of
