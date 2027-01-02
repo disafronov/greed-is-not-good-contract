@@ -23,8 +23,7 @@ EOF
 mkdir -p "$project/tests"
 cp "$repo/tests/integration/consumer_smoke.gd" "$repo/tests/godot/test_contract.gd" "$project/tests/"
 
-# Godot does not enable a newly discovered editor plugin automatically.
-# Bootstrap without the editor, then import with all vendor links present.
+# First import creates vendor links; the second indexes the linked addons.
 run_editor() {
   local phase="$1"
   shift
@@ -44,6 +43,7 @@ run_editor import "${GODOT:-godot}" --headless --path "$project" --editor --impo
 for addon in ForgeJSONGD gdUnit4 godot_mcp_toolkit; do
   test -L "$project/addons/$addon" || { echo "Missing addon link: $addon" >&2; exit 1; }
 done
+run_editor reimport "${GODOT:-godot}" --headless --path "$project" --editor --import
 
 run_editor contract-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/test_contract.gd
 run_editor consumer-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/consumer_smoke.gd
