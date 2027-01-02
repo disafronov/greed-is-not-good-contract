@@ -69,11 +69,10 @@ plugin once in the consumer's `project.godot` with
 `res://addons/common/plugin.cfg`. On subsequent editor launches it creates
 relative symlinks for missing vendored addons, leaving any existing paths
 untouched. The editor plugin cannot enable itself when merely checked out.
-For headless CI or exports, run
-`godot --headless --path . --script res://addons/common/tools/sync_vendor_addons.gd`
-before importing or exporting the project. Pass `-- --check` to verify links
-without creating them. Both entry points use the same GDScript implementation
-and manifest.
+For clean headless builds, initialize the nested submodules and start the
+headless editor with Common enabled before importing or exporting the project.
+The editor plugin is the only implementation of vendor synchronization.
+A subsequent editor invocation can import resources through the created links.
 
 Existing copied addon folders must be removed deliberately in the consumer
 migration; the synchronizer refuses to overwrite them. On Windows, creating
