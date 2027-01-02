@@ -647,7 +647,7 @@
           },
           "contract": {
             "type": "string",
-            "pattern": "^res://addons/contract/godot/[a-z_]+\\.gd$"
+            "pattern": "^res://addons/common/contract/[a-z_]+\\.gd$"
           },
           "direction": {
             "enum": [

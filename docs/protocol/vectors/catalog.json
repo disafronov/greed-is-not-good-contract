@@ -308,7 +308,7 @@
     {
       "method": "request_join",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "client_to_server",
       "mode": "any_peer",
       "sync": "call_remote",
@@ -321,7 +321,7 @@
     {
       "method": "request_lobby_ready",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "client_to_server",
       "mode": "any_peer",
       "sync": "call_remote",
@@ -334,7 +334,7 @@
     {
       "method": "request_setting",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "client_to_server",
       "mode": "any_peer",
       "sync": "call_remote",
@@ -347,7 +347,7 @@
     {
       "method": "request_finish_match",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "client_to_server",
       "mode": "any_peer",
       "sync": "call_remote",
@@ -360,7 +360,7 @@
     {
       "method": "request_abort_match",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "client_to_server",
       "mode": "any_peer",
       "sync": "call_remote",
@@ -373,7 +373,7 @@
     {
       "method": "request_chat",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "client_to_server",
       "mode": "any_peer",
       "sync": "call_remote",
@@ -386,7 +386,7 @@
     {
       "method": "apply_lobby_snapshot",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "server_to_client",
       "mode": "authority",
       "sync": "call_remote",
@@ -399,7 +399,7 @@
     {
       "method": "apply_chat",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "server_to_client",
       "mode": "authority",
       "sync": "call_remote",
@@ -412,7 +412,7 @@
     {
       "method": "reject_join",
       "node": "Game/Network/Lobby",
-      "contract": "res://addons/contract/godot/lobby_contract.gd",
+      "contract": "res://addons/common/contract/lobby_contract.gd",
       "direction": "server_to_client",
       "mode": "authority",
       "sync": "call_remote",
@@ -425,7 +425,7 @@
     {
       "method": "submit_command",
       "node": "Game/Network/MatchSession",
-      "contract": "res://addons/contract/godot/match_session_contract.gd",
+      "contract": "res://addons/common/contract/match_session_contract.gd",
       "direction": "client_to_server",
       "mode": "any_peer",
       "sync": "call_remote",
@@ -438,7 +438,7 @@
     {
       "method": "apply_snapshot",
       "node": "Game/Network/MatchSession",
-      "contract": "res://addons/contract/godot/match_session_contract.gd",
+      "contract": "res://addons/common/contract/match_session_contract.gd",
       "direction": "server_to_client",
       "mode": "authority",
       "sync": "call_remote",
@@ -451,7 +451,7 @@
     {
       "method": "end_match",
       "node": "Game/Network/MatchSession",
-      "contract": "res://addons/contract/godot/match_session_contract.gd",
+      "contract": "res://addons/common/contract/match_session_contract.gd",
       "direction": "server_to_client",
       "mode": "authority",
       "sync": "call_remote",
@@ -464,7 +464,7 @@
     {
       "method": "command_result",
       "node": "Game/Network/MatchSession",
-      "contract": "res://addons/contract/godot/match_session_contract.gd",
+      "contract": "res://addons/common/contract/match_session_contract.gd",
       "direction": "server_to_client",
       "mode": "authority",
       "sync": "call_remote",

@@ -6,12 +6,12 @@ The normative baseline comes from monorepo PR #236. The contract release tag
 identifies the published files and the wire version identifies message
 compatibility.
 
-Both consumers use the same submodule name, `contract`, and the same mount
-path, `addons/contract`. Each pins the commit of a published release.
+Both consumers use the same submodule name, `common`, and the same mount
+path, `addons/common`. Each pins the commit of a published release.
 
 ```sh
-git submodule add --name contract \
-  https://github.com/disafronov/greed-is-not-good-common.git addons/contract
+git submodule add --name common \
+  https://github.com/disafronov/greed-is-not-good-common.git addons/common
 ```
 
 The shared GDScript declares RPCs and dispatches to consumer hooks. The server owns
