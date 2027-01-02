@@ -26,6 +26,7 @@ jobs:
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: ${{ github.workspace }}
+      NANO_COVERAGE_VERSION: v0.1.2
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,7 +42,144 @@ jobs:
         run: make prepare
       - name: Run static checks
         run: make lint
+      - name: Cache Nano Coverage release
+        uses: actions/cache@v6
+        with:
+          path: .cache/nano-coverage-${{ env.NANO_COVERAGE_VERSION }}.zip
+          key: nano-coverage-${{ runner.os }}-${{ env.NANO_COVERAGE_VERSION }}
+      - name: Install Nano Coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .cache /tmp/nano-coverage
+          if [[ ! -s ".cache/nano-coverage-${NANO_COVERAGE_VERSION}.zip" ]]; then
+            curl --fail --location --retry 3 \
+              --output ".cache/nano-coverage-${NANO_COVERAGE_VERSION}.zip" \
+              "https://github.com/disafronov/nano-coverage-godot/releases/download/${NANO_COVERAGE_VERSION}/nano_coverage_godot_${NANO_COVERAGE_VERSION}.zip"
+          fi
+          unzip -tq ".cache/nano-coverage-${NANO_COVERAGE_VERSION}.zip"
+          rm -rf /tmp/nano-coverage/*
+          unzip -q ".cache/nano-coverage-${NANO_COVERAGE_VERSION}.zip" -d /tmp/nano-coverage
+          plugin=$(find /tmp/nano-coverage -type f -path '*/nano_coverage_godot/plugin.cfg' -print -quit)
+          if [[ -z "$plugin" ]]; then
+            echo "Nano Coverage plugin is missing from the downloaded release" >&2
+            exit 1
+          fi
+          rm -rf .cache/nano-coverage-addon
+          mkdir -p .cache/nano-coverage-addon
+          cp -a "$(dirname "$plugin")" .cache/nano-coverage-addon/nano_coverage_godot
+          for target in editor template_debug; do
+            test -s ".cache/nano-coverage-addon/nano_coverage_godot/bin/nano_coverage_godot.linux.${target}.x86_64.so"
+          done
+          test -f .cache/nano-coverage-addon/nano_coverage_godot/integrations/gdunit_hook.gd
+          test -f .cache/nano-coverage-addon/nano_coverage_godot/nano_coverage_godot.gdextension
       - name: Run the Godot contract stage
-        run: make godot
+        run: make godot COVERAGE_ADDON=.cache/nano-coverage-addon/nano_coverage_godot
       - name: Run the Python contract stage
         run: make python
+      - name: Report coverage
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          report=$(find coverage-report -type f -name 'lcov.info' -print -quit 2>/dev/null || true)
+          if [[ -z "$report" ]]; then
+            echo "### GDScript coverage" >> "$GITHUB_STEP_SUMMARY"
+            echo "No LCOV report was generated; inspect the coverage job log." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "### GDScript coverage" >> "$GITHUB_STEP_SUMMARY"
+          echo "LCOV report: \`$report\`" >> "$GITHUB_STEP_SUMMARY"
+          python3 - "$report" <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          prefix = "addons/common/"
+          inventory = sorted(
+              str(p).replace("\\", "/")
+              for p in (
+                  list(Path("runtime").rglob("*.gd"))
+                  + list(Path("contract").glob("*.gd"))
+                  + [Path("vendor.gd")]
+                  + list(Path("tools").rglob("*.gd"))
+              )
+          )
+          reported = {}
+          filename = None
+          hits = total = 0
+          for raw in path.read_text(errors="replace").splitlines():
+              if raw.startswith("SF:"):
+                  filename = raw[3:]
+                  hits = total = 0
+              elif raw.startswith("DA:") and filename:
+                  fields = raw[3:].split(",")
+                  if len(fields) >= 2:
+                      total += 1
+                      hits += int(fields[1]) > 0
+              elif raw == "end_of_record" and filename:
+                  normalized = filename.replace("\\", "/")
+                  if normalized.startswith(prefix):
+                      normalized = normalized[len(prefix):]
+                  if (
+                      normalized in inventory
+                      and "/vendor/" not in normalized
+                      and not normalized.startswith("tests/")
+                  ):
+                      reported[normalized] = (hits, total)
+                  filename = None
+          absent = [name for name in inventory if name not in reported]
+          hit = sum(value[0] for value in reported.values())
+          count = sum(value[1] for value in reported.values())
+          summary = os.environ["GITHUB_STEP_SUMMARY"]
+          with open(summary, "a") as out:
+              if count:
+                  print(
+                      f"Common first-party GDScript lines: **{hit}/{count} ({100 * hit / count:.1f}%)** across {len(reported)} files.",
+                      file=out,
+                  )
+                  print("", file=out)
+                  print("| File | Lines | Coverage |", file=out)
+                  print("| --- | ---: | ---: |", file=out)
+                  for name in sorted(reported):
+                      covered, lines = reported[name]
+                      coverage = f"{100 * covered / lines:.1f}%" if lines else "no executable lines"
+                      print(f"| `{name}` | {covered}/{lines} | {coverage} |", file=out)
+              else:
+                  print(
+                      "LCOV exists, but no Common first-party line records were found. Check its paths and filters.",
+                      file=out,
+                  )
+              if absent:
+                  print("", file=out)
+                  print("Absent from the LCOV report:", file=out)
+                  print("", file=out)
+                  for name in absent:
+                      print(f"- `{name}`", file=out)
+                  print("", file=out)
+                  print(
+                      "Absent files either contain no instrumentable executable lines or were not part of the isolated unit-test project.",
+                      file=out,
+                  )
+          # genhtml needs repository-relative sources; strip the consumer mount prefix.
+          html_lcov = Path("/tmp/coverage-html.info")
+          html_lcov.write_text(
+              path.read_text(errors="replace").replace(f"SF:{prefix}", "SF:"),
+              encoding="utf-8",
+          )
+          PY
+          if command -v genhtml >/dev/null 2>&1; then
+            genhtml /tmp/coverage-html.info --output-directory coverage-html --quiet
+          else
+            echo "genhtml is unavailable; skipping HTML coverage report." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gdscript-coverage
+          path: |
+            coverage-report/
+            coverage-html/
+          if-no-files-found: warn
