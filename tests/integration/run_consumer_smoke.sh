@@ -10,6 +10,13 @@ cp -a "$repo"/{plugin.gd,plugin.cfg,vendor_sync.gd,sync.gd,contract,runtime,vend
 cat > "$project/project.godot" <<'EOF'
 config_version=5
 
+[application]
+config/features=PackedStringArray("GL Compatibility")
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+
 [editor_plugins]
 enabled=PackedStringArray("res://addons/common/plugin.cfg")
 EOF
