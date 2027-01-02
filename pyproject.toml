@@ -11,7 +11,7 @@ package = false
 
 [dependency-groups]
 dev = [
-    "gdtoolkit==4.5.0",
+    "gdtoolkit==4.8.0",
     "jsonschema==4.26.0",
     "lark==1.2.2",
     "pre-commit==4.7.0",
