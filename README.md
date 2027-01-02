@@ -29,7 +29,7 @@ Local prerequisites are `uv`, GNU `make`, Godot, and an existing Python toolchai
 ```sh
 make prepare   # install additional locked test dependencies
 make lint      # pre-commit static checks, including gdformat and gdlint
-make godot     # native tests and consumer integration
+make godot     # native tests, GdUnit4 unit tests and consumer integration
 make python    # pytest protocol and static GDScript checks
 make all       # prepare, lint, godot and python, run sequentially
 ```
@@ -43,14 +43,18 @@ Godot consumers only use the contract files.
 
 The native Godot test suite under `tests/godot/`, run in the imported temporary consumer project, checks compilation,
 inheritance, signals, method signatures, constants, native RPC configuration
-and hook dispatch against independent expectations. The pytest suite validates
+and hook dispatch against independent expectations. The vendored GdUnit4 suites
+under `tests/godot/unit/` cover shared command helpers, projections, protocol
+validation, vendor bootstrap and the PCK inspector. The pytest suite validates
 the protocol schemas, the catalog and vector JSON Schemas, normative
-conformance vectors, catalog consistency, version compatibility and static
-GDScript declarations through the gdtoolkit parser. The Contract workflow runs
-the same four `make` targets. See [docs/testing.md](docs/testing.md) for the
-coverage map, maintenance workflow, technical choices and limitations.
-Consumer integration tests remain in the consumer repositories and exercise
-the actual RPC endpoints, authorization, gameplay and network behavior.
+conformance vectors, catalog consistency, version compatibility, export
+validation tools and static GDScript declarations through the gdtoolkit parser.
+The Contract workflow runs the same four `make` targets and attaches
+informational GDScript coverage from the pinned Nano Coverage fork release. See
+[docs/testing.md](docs/testing.md) for the coverage map, maintenance workflow,
+technical choices and limitations. Consumer integration tests remain in the
+consumer repositories and exercise the actual RPC endpoints, authorization,
+gameplay and network behavior.
 
 ## Shared Godot vendor addons
 

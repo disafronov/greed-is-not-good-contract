@@ -1,12 +1,12 @@
 # Contract verification
 
 The contract repository is a non-packaged Python/uv tooling project with three
-verification stages, both driven by shared `make` targets:
+verification stages, all driven by shared `make` targets:
 
 - **Lint stage (`make lint`)** — pre-commit static checks, including `gdformat --check` and `gdlint` from `PATH` over first-party scripts.
-- **Godot stage (`make godot`)** — vendor bootstrap, headless project import, native Godot tests and isolated consumer integration in the same temporary project.
+- **Godot stage (`make godot`)** — vendor bootstrap, headless project import, native contract tests, consumer script loading and vendored GdUnit4 unit tests in the same temporary project.
 - **Python stage (`make python`)** — pytest schema, meta-schema, reference,
-  catalog, vector and static GDScript verification.
+  catalog, vector, static GDScript and export-validation tool verification.
 
 All stages observe only this contract repository and the published protocol
 documents; neither requires a consumer repository.
@@ -18,7 +18,7 @@ Local prerequisites are `uv`, GNU `make`, Godot and an existing Python toolchain
 ```sh
 make prepare   # install additional locked test dependencies
 make lint      # pre-commit static checks, including gdformat and gdlint
-make godot     # native tests and consumer integration
+make godot     # native tests, GdUnit4 unit tests and consumer integration
 make python    # pytest protocol and static GDScript checks
 make all       # prepare, lint, godot and python, run sequentially
 ```
@@ -56,8 +56,39 @@ The Makefile creates and cleans up the temporary consumer, initializes it with
 running tests. The native contract suite verifies the RPC interface and hook
 behavior. The consumer smoke test explicitly loads shared runtime and vendored
 addon scripts to catch compilation failures not surfaced by import alone.
-Neither test inspects symlink implementation details or activates graphical
-editor plugins.
+The vendored GdUnit4 suites under `tests/godot/unit/` exercise the shared
+runtime command helpers, projections, protocol validator, vendor bootstrap and
+export-validation GDScript inspector in the same imported project. The native
+contract and unit suites do not inspect symlink implementation details or
+activate graphical editor plugins.
+
+### Coverage reporting
+
+CI also downloads the pinned Nano Coverage release `v0.1.2` from
+`disafronov/nano-coverage-godot` (cached by version), copies its addon into the
+temporary consumer project and enables its GdUnit4 session hook. The upstream
+latest release predates the merged upstream PR #6, so this pinned fork release
+stays until a suitable upstream release exists. `make godot` runs the same
+tests locally and in CI; when CI passes `COVERAGE_ADDON`, it copies the
+generated LCOV report to `coverage-report/` instead of discarding it with the
+temporary project. Coverage is informational: there is no threshold or
+required coverage check, and unit-test or contract-test failures remain job
+failures.
+
+The generated project settings set `general/ignore_addons=false` so first-party
+Common code under `res://addons/common/` is measured, and explicitly exclude
+`res://tests/**`, `res://addons/common/vendor/**` and the symlinked upstream
+addons `gdUnit4`, `godot_mcp_toolkit`, `ForgeJSONGD` and
+`nano_coverage_godot`. The report step parses the LCOV into a per-file summary
+in the job step summary, lists every first-party GDScript file absent from the
+report, rewrites the mount prefix for `genhtml` (provided by `godot-ci`) and
+uploads `coverage-report/` and `coverage-html/` as the `gdscript-coverage`
+artifact. Constants-only scripts (`contract/network_paths.gd`,
+`runtime/network/command_rejection.gd` and
+`runtime/network/transport_contract.gd`) have no instrumentable executable
+lines and therefore remain absent; `tools/export_validation/list_pck_files.gd`
+is instrumented with zero in-process hits because its behavior runs in a
+separate Godot process exercised by the Godot stage test.
 
 ## Coverage ownership
 
@@ -74,6 +105,14 @@ editor plugins.
 | Normative conformance vectors | Python stage | `tests/test_conformance_vectors.py`: every vector is materialized from its base and merge patch (or own payload), checked against its category schema and normative outcome, and after structural acceptance against the documented payload-local semantic invariants including positive vectors; the semantic-only allowlist is pinned and every named rule is exercised in both directions. No fixed vector/ref count is asserted. |
 | Catalog consistency and version compatibility | Python stage | `tests/test_catalog_consistency.py`, `tests/test_version_compatibility.py`: catalog metadata, limits, transport, network paths, enums, fields, commands, rejection codes and RPC inventory are checked against schemas and independent documented expectations; schema version 3 compatibility boundaries and legacy rule-set rejection remain covered. |
 | Static GDScript cross-verification | Python stage | `tests/test_gdscript_static.py` uses the gdtoolkit parser to parse the actual shipped scripts, catalog `func` declarations and `@rpc` annotations; it cross-checks constants, imports, method signatures, node paths and RPC annotations against the catalog. |
+| Command metadata, envelopes and rejection codes | Godot stage | `tests/godot/unit/test_command_handling.gd`: supported kinds and documentation entries, independent copies, `bind_command` preservation/deep copy, result base defaults, result normalization and rejection/transient policies. |
+| Peer authentication and transport constants | Godot stage | `tests/godot/unit/test_peer_authentication.gd`: encode/decode UTF-8 byte boundaries, invalid/oversized payloads, round trips and handshake/transport constants. |
+| Board, position, fragment and cell projections | Godot stage | `tests/godot/unit/test_board_projections.gd`: factories, keys and snapshot round trips, rotation normalization, occupant sorting/deduplication and mutation, tile/treasure mutation, empty-cell filtering and projection instance conversion. |
+| Match control and roll projections | Godot stage | `tests/godot/unit/test_control_projection.gd`, `tests/godot/unit/test_roll_projections.gd`: defaults and clamping, full snapshot parsing and round trips, recipient-filtered collections, target helpers, die/spec/pending-roll boundaries and copy semantics. |
+| Table, lobby and settings projections | Godot stage | `tests/godot/unit/test_table_projections.gd`, `tests/godot/unit/test_lobby_projections.gd`: level/deck/prisoner/turn/table round trips, cursor and count boundaries, lobby reset/option gating/name normalization/apply rejection, settings normalization and rejection. |
+| Protocol validator | Godot stage | `tests/godot/unit/test_protocol_validator_lobby.gd`, `test_protocol_validator_match.gd`, `test_protocol_validator_chat_commands.gd`: valid contract payloads plus schema, Godot binding and semantic failures for lobby, settings, match seats/waiting/table/visibility, chat entries/journal and command requests/results/normalization. |
+| Vendor bootstrap | Godot stage | `tests/godot/unit/test_vendor_bootstrap.gd`: temporary filesystem fixtures cover manifest validation, unsafe/misplaced paths, missing sources or addons directory, relative/absolute idempotent links, conflicts and check-only mode. |
+| Export validation tools | Python and Godot stages | `tests/test_export_validation.py` covers `check_logs.py` fault scanning/allowed/limited rules/CLI validation and `pck.py` environment/error paths; `tests/godot/unit/test_export_validation.gd` builds a real PCK fixture and exercises `list_pck_files.gd` recursion, configuration erasure and mount errors. |
 
 ## Technical choices and limitations
 
@@ -87,14 +126,16 @@ editor plugins.
   the local pre-commit hooks, matching the `godot-ci` image toolchain.
   Common installs only additional test dependencies; gdtoolkit, Lark and
   their dependencies are provided by the existing toolchain.
-- **Godot reflection**: the native suite uses engine facilities only:
-  `Script.get_script_method_list()`, `get_script_signal_list()`,
-  `get_script_constant_map()`, `get_global_name()`,
-  `get_instance_base_type()` and `get_rpc_config()`. A minimal native
-  `SceneTree` runner is used. GdUnit4 was evaluated and not adopted because it
-  would add a test framework and addon dependency for a small contract surface;
-  the native test script stays under `tests/godot/` and runs in the imported temporary consumer project. No test-only code
-  is added to the shipped `contract/` bindings.
+- **Godot reflection and GdUnit4**: the native contract suite uses engine
+  facilities only: `Script.get_script_method_list()`,
+  `get_script_signal_list()`, `get_script_constant_map()`,
+  `get_global_name()`, `get_instance_base_type()` and `get_rpc_config()`, with
+  a minimal native `SceneTree` runner. The vendored `gdUnit4` submodule is
+  reused for the runtime unit suites under `tests/godot/unit/`, which run in
+  the same imported temporary consumer project with `--ignoreHeadlessMode` and
+  no additional framework installation. Existing native contract tests stay
+  unchanged, no upstream vendor internals are tested and no test-only code is
+  added to the shipped `contract/` or `runtime/` bindings.
 - **Machine-readable runtime observations**: not emitted. The native stage
   observes engine reflection directly against independent expectations, while
   the Python stage independently parses the same sources with gdtoolkit and
@@ -106,8 +147,14 @@ editor plugins.
   replace the Python-orchestrated probe, fixed vector/reference counts and the
   historical audit SHA gate are removed, and mutation checks are not kept as
   subprocess fixture copies.
-- **Scope**: consumer-owned authorization, seating, gameplay rules,
-  projections, real network transport and end-to-end RPC integration remain
+- **Coverage limitations**: Nano Coverage is CI-only tooling and does not
+  gate the build. In-memory instrumentation covers scripts loaded by the
+  GdUnit4 runner, not code paths exercised in subprocesses or the separate
+  native contract process; constants-only scripts have no line records.
+  `make godot` with an optional local `COVERAGE_ADDON` path produces the same
+  LCOV report locally.
+- **Scope**: consumer-owned authorization, seating, gameplay rules, state
+  application, real network transport and end-to-end RPC integration remain
   consumer responsibilities. The suite requires Godot for the native
   stage; a missing binary is a hard failure, never a silent skip.
 
@@ -126,10 +173,16 @@ editor plugins.
   to the catalog allowlist and define the semantic rule in
   `tests/protocol_contract.py`, then extend the semantic-rule tests.
 - **Add or change a command or constant**: update the catalog, the schema or
-  Godot source, and the independent expectation in `tests/helpers.py` and the
-  native expectations in `tests/godot/test_contract.gd`.
+  Godot source, the independent expectation in `tests/helpers.py` and the
+  native expectations in `tests/godot/test_contract.gd`; update the runtime
+  unit suites when shared command helpers or projection shapes change.
 - **Add or change an RPC**: update the catalog entry, the contract script and
   the native probe/expectation; the static Python test, native RPC config check
   and hook dispatch check must all pass.
+- **Change runtime projections, validation or vendor bootstrap**: update the
+  corresponding `tests/godot/unit/` suites and the coverage ownership rows
+  above; use temporary fixtures for filesystem behavior.
+- **Change export validation tools**: update `tests/test_export_validation.py`
+  and, for the PCK inspector, `tests/godot/unit/test_export_validation.gd`.
 - **Change a gdtoolkit version**: update the `PATH` toolchain (image or local gdformat/gdlint), and run `make lint`, `make godot` and `make python` to verify the parser
   adapter against the actual contract syntax.
