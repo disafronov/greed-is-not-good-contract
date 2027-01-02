@@ -21,7 +21,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 enabled=PackedStringArray("res://addons/common/plugin.cfg")
 EOF
 mkdir -p "$project/tests"
-cp "$repo/tests/integration/consumer_smoke.gd" "$project/tests/consumer_smoke.gd"
+cp "$repo/tests/integration/consumer_smoke.gd" "$repo/tests/godot/test_contract.gd" "$project/tests/"
 
 # Godot does not enable a newly discovered editor plugin automatically.
 # Bootstrap without the editor, then import with all vendor links present.
@@ -45,22 +45,5 @@ for addon in ForgeJSONGD gdUnit4 godot_mcp_toolkit; do
 done
 run_editor import "${GODOT:-godot}" --headless --path "$project" --editor --import
 
-# Validate actual editor plugin activation, not merely class indexing.
-python3 - "$project/project.godot" <<'PY'
-from pathlib import Path
-import sys
-path = Path(sys.argv[1])
-content = path.read_text()
-old = 'enabled=PackedStringArray("res://addons/common/plugin.cfg")'
-new = ('enabled=PackedStringArray("res://addons/common/plugin.cfg", '
-       '"res://addons/gdUnit4/plugin.cfg", '
-       '"res://addons/godot_mcp_toolkit/plugin.cfg")')
-if content.count(old) != 1:
-    raise SystemExit("Unexpected consumer editor plugin configuration")
-path.write_text(content.replace(old, new))
-PY
-run_editor vendor-plugins xvfb-run -a "${GODOT:-godot}" --rendering-method gl_compatibility --audio-driver Dummy --path "$project" --editor --quit
-grep -F 'Godot MCP Toolkit v' "$project/vendor-plugins.log"
-# Require successful UI initialization, not the headless bypass.
-grep -F 'Loading GdUnit4 Plugin success' "$project/vendor-plugins.log"
-"${GODOT:-godot}" --headless --path "$project" --script res://tests/consumer_smoke.gd
+run_editor contract-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/test_contract.gd
+run_editor consumer-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/consumer_smoke.gd

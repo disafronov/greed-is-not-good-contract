@@ -8,13 +8,13 @@ extends SceneTree
 ## the Python stage separately cross-verifies the catalog and schemas against
 ## the actual GDScript source.
 
-const LOBBY_CONTRACT := preload("res://../../contract/lobby_contract.gd")
-const MATCH_CONTRACT := preload("res://../../contract/match_session_contract.gd")
-const NETWORK_PATHS := preload("res://../../contract/network_paths.gd")
+const LOBBY_CONTRACT := preload("res://addons/common/contract/lobby_contract.gd")
+const MATCH_CONTRACT := preload("res://addons/common/contract/match_session_contract.gd")
+const NETWORK_PATHS := preload("res://addons/common/contract/network_paths.gd")
 
-const LOBBY_SCRIPT_PATH := "res://../../contract/lobby_contract.gd"
-const MATCH_SCRIPT_PATH := "res://../../contract/match_session_contract.gd"
-const NETWORK_PATHS_SCRIPT_PATH := "res://../../contract/network_paths.gd"
+const LOBBY_SCRIPT_PATH := "res://addons/common/contract/lobby_contract.gd"
+const MATCH_SCRIPT_PATH := "res://addons/common/contract/match_session_contract.gd"
+const NETWORK_PATHS_SCRIPT_PATH := "res://addons/common/contract/network_paths.gd"
 
 const EXPECTED_LOBBY_FIELDS := [
 	"schema_version",
@@ -64,7 +64,7 @@ var _paths_script: Script = load(NETWORK_PATHS_SCRIPT_PATH)
 
 
 class ProbeLobbyContract:
-	extends "res://../../contract/lobby_contract.gd"
+	extends "res://addons/common/contract/lobby_contract.gd"
 
 	var events: Array[String] = []
 
@@ -109,7 +109,7 @@ class ProbeLobbyContract:
 
 
 class ProbeMatchContract:
-	extends "res://../../contract/match_session_contract.gd"
+	extends "res://addons/common/contract/match_session_contract.gd"
 
 	var events: Array[String] = []
 

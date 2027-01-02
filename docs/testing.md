@@ -4,7 +4,7 @@ The contract repository is a non-packaged Python/uv tooling project with two
 verification stages, both driven by shared `make` targets:
 
 - **Godot stage (`make godot`)** — `gdformat --check` and `gdlint` from `PATH`
-  over first-party scripts, native Godot tests and isolated consumer integration under Xvfb.
+  over first-party scripts, vendor bootstrap, headless project import, native Godot tests and isolated consumer integration in the same temporary project.
 - **Python stage (`make python`)** — standard pre-commit quick hooks and pytest schema, meta-schema, reference,
   catalog, vector and static GDScript verification.
 
@@ -13,7 +13,7 @@ documents; neither requires a consumer repository.
 
 ## Local prerequisites and targets
 
-Local prerequisites are `uv`, GNU `make`, Godot and `gdformat`/`gdlint` and `xvfb-run` on `PATH`. Override the Godot binary with `GODOT=/path/to/godot` and the
+Local prerequisites are `uv`, GNU `make`, Godot and `gdformat`/`gdlint` on `PATH`. Override the Godot binary with `GODOT=/path/to/godot` and the
 GDScript tools with `GDFORMAT`/`GDLINT`. The pinned `gdtoolkit` dev
 dependency provides the matching tools in the uv environment created by
 `make prepare`; `source .venv/bin/activate` puts them on `PATH`. uv resolves
@@ -64,6 +64,8 @@ duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
 so every quick check runs once without duplicate execution. The Python stage
 does not invoke Godot and the Godot stage does not import Python modules.
 
+The headless consumer test verifies addon links and script loading, not graphical editor plugin activation.
+
 ## Coverage ownership
 
 | Requirement | Owner | Tests and evidence |
@@ -101,7 +103,7 @@ does not invoke Godot and the Godot stage does not import Python modules.
   `get_instance_base_type()` and `get_rpc_config()`. A minimal native
   `SceneTree` runner is used. GdUnit4 was evaluated and not adopted because it
   would add a test framework and addon dependency for a small contract surface;
-  the checked-in test project stays under `tests/godot/` and no test-only code
+  the native test script stays under `tests/godot/` and runs in the imported temporary consumer project. No test-only code
   is added to the shipped `contract/` bindings.
 - **Machine-readable runtime observations**: not emitted. The native stage
   observes engine reflection directly against independent expectations, while
