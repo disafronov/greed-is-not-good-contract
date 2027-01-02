@@ -63,27 +63,19 @@ mapping from nested upstream `addons/` directories to a consumer's root
 `addons/` paths. Godot MCP Toolkit is an editor development dependency;
 the client-specific gameplay MCP server is not managed here.
 
-Consumers mount this repository as `addons/common` and recursively initialize
-submodules (`git submodule update --init --recursive`). Enable the Common editor
-plugin once in the consumer's `project.godot` with
-`res://addons/common/plugin.cfg`. On subsequent editor launches it creates
-relative symlinks for missing vendored addons, leaving any existing paths
-untouched. The editor plugin cannot enable itself when merely checked out.
-### First launch and headless builds
-
-Run from the consumer project root, with Common enabled in `project.godot`:
+Consumers mount this repository as `addons/common`. Before opening the editor,
+running tests or exporting, run from the consumer project root:
 
 ```sh
 git submodule update --init --recursive
-godot --headless --path . --script res://addons/common/sync.gd
+godot --headless --path . --script res://addons/common/vendor.gd
 godot --headless --editor --path . --import
 ```
 
-The first command runs the shared vendor synchronizer without starting the
-editor. The second imports the project with the vendor links already present.
-Run tests or exports only after both commands succeed. For interactive use, open the project in Godot
-and reopen it if dependencies were not available during the initial scan.
-The CLI and editor plugin use the same vendor synchronization implementation.
+The vendor script creates relative symlinks for missing vendored addons before
+Godot imports the project. It is idempotent and refuses conflicting paths.
+No Common editor plugin is required; remove any old Common plugin entry from
+`project.godot`. Run the same initialization in CI and after updating Common.
 
 Existing copied addon folders must be removed deliberately in the consumer
 migration; the synchronizer refuses to overwrite them. On Windows, creating

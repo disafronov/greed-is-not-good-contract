@@ -1,4 +1,10 @@
-extends RefCounted
+extends SceneTree
+
+
+func _initialize() -> void:
+	var project := ProjectSettings.globalize_path("res://")
+	var result := sync(project, project.path_join("addons/common"))
+	quit(int(result))
 
 
 static func sync(project: String, common: String, check_only: bool = false) -> Error:
