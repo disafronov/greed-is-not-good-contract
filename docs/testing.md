@@ -4,7 +4,7 @@ The contract repository is a non-packaged Python/uv tooling project with two
 verification stages, both driven by shared `make` targets:
 
 - **Godot stage (`make godot`)** — `gdformat --check` and `gdlint` from `PATH`
-  (gdtoolkit 4.5.0), the standard pre-commit quick hooks, then native Godot
+  (gdtoolkit 4.5.0), over first-party contract/runtime/editor/test scripts, the standard pre-commit quick hooks, then native Godot
   tests in `tests/godot/`.
 - **Python stage (`make python`)** — pytest schema, meta-schema, reference,
   catalog, vector and static GDScript verification.

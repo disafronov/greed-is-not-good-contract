@@ -4,6 +4,8 @@ UV_RUN ?= $(UV) run --no-sync
 # gdformat and gdlint are resolved from PATH, matching the CI image toolchain.
 GDLINT ?= gdlint
 GDFORMAT ?= gdformat
+# Only first-party GDScript; never traverse vendored upstream submodules.
+GDSCRIPT_PATHS := contract runtime plugin.gd tests/godot/test_contract.gd tests/integration/consumer_smoke.gd tools/export_validation/list_pck_files.gd
 PRE_COMMIT ?= $(UV_RUN) pre-commit
 PYTEST ?= $(UV_RUN) pytest
 
@@ -27,13 +29,13 @@ godot:
 	$(GODOT) --headless --path tests/godot --script res://test_contract.gd
 
 format:
-	$(GDFORMAT) contract tests/godot
+	$(GDFORMAT) $(GDSCRIPT_PATHS)
 
 format-check:
 	$(GDFORMAT) --check contract tests/godot
 
 lint:
-	$(GDLINT) contract tests/godot
+	$(GDLINT) $(GDSCRIPT_PATHS)
 
 # Protocol schema, catalog, vector and static GDScript verification.
 python:
