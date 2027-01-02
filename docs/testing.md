@@ -24,7 +24,7 @@ make all       # godot, then prepare, then python
 
 `make all` invokes each stage in order even when `make -j` is used. The first
 `make python` provisions pre-commit's standard hook environment on demand from
-`.pre-commit-config.yaml`; subsequent runs reuse it. The Godot stage calls `gdformat` and `gdlint` from `PATH`. The Python stage skips their local pre-commit hooks so they run once.
+`.pre-commit-config.yaml`; subsequent runs reuse it. The Godot stage calls `gdformat` and `gdlint` from `PATH`. Neither tool is registered as a pre-commit hook.
 
 Git hook installation is explicit and separate from `make prepare`:
 
@@ -34,10 +34,8 @@ make install   # python3 -m pre_commit install
 ```
 
 The installed pre-commit hook runs the quick hooks only: standard
-JSON/YAML/TOML and Git hygiene checks plus GDScript formatting and linting.
-It does not run the schema, vector or native Godot suites. GDScript tooling is
-taken from `PATH` (`gdformat` and `gdlint`), matching the CI image toolchain,
-so pre-commit does not install a second copy.
+JSON/YAML/TOML and Git hygiene checks.
+It does not run GDScript formatting, linting, schema, vector or native Godot suites.
 
 ## CI stages
 
@@ -51,8 +49,7 @@ on `PATH`. It sets `defaults.run.shell: bash`, caches the uv package cache with
 3. `make python`
 
 No separate Python or uv installation is needed. The Makefile streams locked requirements into `uv pip install` in system mode, without a second virtual environment. No sync or check commands are duplicated in YAML. In CI, `make godot` runs `gdformat` and `gdlint` from
-`PATH`; `make python` runs the standard pre-commit hooks with the local GDScript hooks skipped,
-so every quick check runs once without duplicate execution. The Python stage
+`PATH`; `make python` runs the standard pre-commit hooks and pytest. The Python stage
 does not invoke Godot and the Godot stage does not import Python modules.
 
 The Makefile creates and cleans up the temporary consumer, initializes it with
@@ -71,8 +68,8 @@ editor plugins.
 | Contract constants | Godot stage | Native script reflection compares schema version, system author, difficulty sides, field lists and every `network_paths.gd` constant with independent expected values. |
 | Signals and method surface | Godot stage | Native reflection checks the exact signal arguments and the complete method surface (RPC methods, hooks and `_rpc_sender_id`) with argument types, defaults and return types. |
 | RPC declarations and behavior | Godot stage | `Script.get_rpc_config()` verifies the engine-parsed `@rpc` mode, transfer mode, local-call setting and channel for every endpoint; probe subclasses verify hook dispatch and argument forwarding for all 13 endpoints, including `request_join` default and explicit protocol versions. |
-| GDScript formatting and lint | Godot stage | `gdformat --check` and `gdlint` from `PATH`; local pre-commit hooks use the same `PATH` tools without a second install. |
-| Quick JSON/YAML/TOML and Git hygiene | Python stage | `pre-commit-hooks` standard hooks configured in `.pre-commit-config.yaml`, run on commit and in CI by `make python` with the local GDScript hooks skipped. |
+| GDScript formatting and lint | Godot stage | `gdformat --check` and `gdlint` from `PATH` exclusively in the Godot stage. |
+| Quick JSON/YAML/TOML and Git hygiene | Python stage | `pre-commit-hooks` standard hooks configured in `.pre-commit-config.yaml`, run on commit and in CI by `make python`. |
 | All 11 protocol schemas | Python stage | `tests/test_protocol_schemas.py`: exact schema inventory, draft 2020-12 validity, original source metadata validated before a synthetic registry `$id` is assigned, local `$ref` resolution, every common definition and enum with positive, negative and boundary cases. |
 | Catalog and vector JSON Schemas | Python stage | `tests/test_catalog_vector_schemas.py`: `docs/protocol/vectors/catalog.schema.json` and `vectors.schema.json` are valid Draft 2020-12 schemas, accept the real documents and reject malformed mutations. |
 | Normative conformance vectors | Python stage | `tests/test_conformance_vectors.py`: every vector is materialized from its base and merge patch (or own payload), checked against its category schema and normative outcome, and after structural acceptance against the documented payload-local semantic invariants including positive vectors; the semantic-only allowlist is pinned and every named rule is exercised in both directions. No fixed vector/ref count is asserted. |
@@ -88,10 +85,9 @@ editor plugins.
   test suite. A future gdtoolkit upgrade must rerun `make python` and adjust
   only this adapter if the parse tree changes.
 - **Toolchain placement**: `gdformat` and `gdlint` are resolved from `PATH` in
-  both the Make targets and the local pre-commit hooks, matching the
-  `godot-ci` image toolchain. The isolated uv project environment contains only additional test
-  dependencies; gdtoolkit, lark and their dependencies come from the
-  preinstalled toolchain.
+  the Godot Make targets, matching the `godot-ci` image toolchain.
+  Common installs only additional test dependencies; gdtoolkit, Lark and
+  their dependencies are provided by the existing toolchain.
 - **Godot reflection**: the native suite uses engine facilities only:
   `Script.get_script_method_list()`, `get_script_signal_list()`,
   `get_script_constant_map()`, `get_global_name()`,
