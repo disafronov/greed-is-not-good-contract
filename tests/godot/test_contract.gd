@@ -145,11 +145,14 @@ class ProbeMatchContract:
 
 
 func _initialize() -> void:
+	print("Contract: script loading, inheritance and global names")
 	_check_script_loading_and_inheritance()
 	_check_global_names()
+	print("Contract: constants, signals and method signatures")
 	_check_constants()
 	_check_signals()
 	_check_methods()
+	print("Contract: RPC configuration and hook dispatch")
 	_check_rpc_configuration()
 	_check_hook_dispatch()
 	_finish()

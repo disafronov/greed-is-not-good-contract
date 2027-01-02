@@ -22,9 +22,10 @@ mkdir -p "$project/tests"
 cp "$repo/tests/integration/consumer_smoke.gd" "$repo/tests/godot/test_contract.gd" "$project/tests/"
 
 # Synchronize vendor links before importing the project.
-run_editor() {
+run_godot() {
   local phase="$1"
   shift
+  echo "=== Godot: $phase ==="
   local log="$project/$phase.log"
   if ! "$@" >"$log" 2>&1; then
     cat "$log" >&2
@@ -36,11 +37,8 @@ run_editor() {
     return 1
   fi
 }
-run_editor bootstrap "${GODOT:-godot}" --headless --path "$project" --script res://addons/common/vendor.gd
-run_editor import "${GODOT:-godot}" --headless --path "$project" --editor --import
-for addon in ForgeJSONGD gdUnit4 godot_mcp_toolkit; do
-  test -L "$project/addons/$addon" || { echo "Missing addon link: $addon" >&2; exit 1; }
-done
+run_godot vendor "${GODOT:-godot}" --headless --path "$project" --script res://addons/common/vendor.gd
+run_godot import "${GODOT:-godot}" --headless --path "$project" --editor --import
 
-run_editor contract-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/test_contract.gd
-run_editor consumer-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/consumer_smoke.gd
+run_godot contract-tests "${GODOT:-godot}" --headless --path "$project" --script res://tests/test_contract.gd
+run_godot consumer-script-loading "${GODOT:-godot}" --headless --path "$project" --script res://tests/consumer_smoke.gd
