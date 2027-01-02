@@ -49,7 +49,7 @@ validation, vendor bootstrap and the PCK inspector. The pytest suite validates
 the protocol schemas, the catalog and vector JSON Schemas, normative
 conformance vectors, catalog consistency, version compatibility, export
 validation tools and static GDScript declarations through the gdtoolkit parser.
-The Contract workflow runs the same checks in separate lint, unit and integration jobs and attaches
+The Lint and test workflow runs the same checks in separate lint, unit and integration jobs and attaches
 informational GDScript coverage from the pinned Nano Coverage fork release. See
 [docs/testing.md](docs/testing.md) for the coverage map, maintenance workflow,
 technical choices and limitations. Consumer integration tests remain in the

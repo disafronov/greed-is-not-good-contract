@@ -1,4 +1,4 @@
-name: Contract
+name: Lint and test
 
 on:
   pull_request:
@@ -202,7 +202,7 @@ jobs:
           if-no-files-found: warn
 
   integration_tests:
-    name: Integration tests
+    name: Common integration
     needs: lint
     runs-on: ${{ vars.RUNNER_LABEL || (github.event.repository.private && vars.RUNNER_LABEL_PRIVATE) || 'ubuntu-24.04' }}
     container:
@@ -216,7 +216,7 @@ jobs:
         run: make test-integration
 
   verify:
-    name: Schema and Godot binding
+    name: Verify test
     needs: [lint, unit_tests, integration_tests]
     if: ${{ !cancelled() && !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
