@@ -24,7 +24,7 @@ The distributed game does not need access to GitHub.
 
 ## Checks
 
-Local prerequisites are `uv`, GNU `make`, Godot, and an existing Python toolchain with gdtoolkit and its dependencies. Use an activated virtual environment locally if isolation is needed. `make prepare` installs only the additional locked test dependencies into the selected Python (`PYTHON`, default `python3`). CI uses the preinstalled toolchain in `godot-ci`.
+Local prerequisites are `uv`, GNU `make`, Godot, and an existing Python toolchain with gdtoolkit, pre-commit and their dependencies. Use an activated virtual environment locally if isolation is needed. `make prepare` installs only the additional locked test dependencies into the selected Python (`PYTHON`, default `python3`). CI uses the preinstalled toolchain in `godot-ci`.
 
 ```sh
 make prepare   # install additional locked test dependencies
