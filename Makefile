@@ -26,25 +26,25 @@ godot:
 	$(MAKE) format-check
 	$(MAKE) lint
 	@set -eu; \
-	project=$(mktemp -d); \
-	trap 'rm -rf "$project"' EXIT; \
-	mkdir -p "$project/addons/common" "$project/tests"; \
-	cp -a vendor.gd contract runtime vendor "$project/addons/common/"; \
-	cp tests/integration/consumer_smoke.gd tests/godot/test_contract.gd "$project/tests/"; \
+	project=$$(mktemp -d); \
+	trap 'rm -rf "$$project"' EXIT; \
+	mkdir -p "$$project/addons/common" "$$project/tests"; \
+	cp -a vendor.gd contract runtime vendor "$$project/addons/common/"; \
+	cp tests/integration/consumer_smoke.gd tests/godot/test_contract.gd "$$project/tests/"; \
 	printf '%s\n' 'config_version=5' '' '[application]' \
 		'config/features=PackedStringArray("GL Compatibility")' '' '[rendering]' \
 		'renderer/rendering_method="gl_compatibility"' \
-		'renderer/rendering_method.mobile="gl_compatibility"' > "$project/project.godot"; \
+		'renderer/rendering_method.mobile="gl_compatibility"' > "$$project/project.godot"; \
 	run_godot() { \
-		phase="$1"; shift; \
-		printf '=== Godot: %s ===\n' "$phase"; \
-		log="$project/$phase.log"; \
-		if ! "$(GODOT)" --headless --path "$project" "$@" > "$log" 2>&1; then \
-			cat "$log" >&2; return 1; \
+		phase="$$1"; shift; \
+		printf '=== Godot: %s ===\n' "$$phase"; \
+		log="$$project/$$phase.log"; \
+		if ! "$(GODOT)" --headless --path "$$project" "$$@" > "$$log" 2>&1; then \
+			cat "$$log" >&2; return 1; \
 		fi; \
-		cat "$log"; \
-		if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' "$log"; then \
-			printf 'Godot reported diagnostics during %s\n' "$phase" >&2; return 1; \
+		cat "$$log"; \
+		if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' "$$log"; then \
+			printf 'Godot reported diagnostics during %s\n' "$$phase" >&2; return 1; \
 		fi; \
 	}; \
 	run_godot vendor --script res://addons/common/vendor.gd; \
